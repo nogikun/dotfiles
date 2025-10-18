@@ -39,7 +39,8 @@ DOTFILES_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # zsh (Oh My Zsh) --------------- #
 cd "$DOTFILES_DIR/linux" || exit 1
 stow -t ~ zsh
+# ------------------------------- #
+
+exec zsh
 
 echo "✅ Setup completed successfully!"
-
-# ------------------------------- #

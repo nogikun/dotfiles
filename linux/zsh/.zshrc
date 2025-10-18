@@ -242,3 +242,6 @@ bindkey "^g" select-git-switch # 「control + G」で実行
 source "$HOME/.rye/env"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# -- direnv --
+eval "$(direnv hook zsh)"
