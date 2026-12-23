@@ -1,8 +1,7 @@
 name: security
 
 on:
-  push:
-    branches: ['**']
+  push: # すべてのブランチとタグ
   pull_request:
   schedule:
     - cron: '23 0 * * 1' # 毎週月曜 9:23 (JST)
