@@ -33,10 +33,10 @@ node security/check.mjs staged                 # コミット直前と同じ検�
 node security/check.mjs all                    # CIと同じ検査
 node security/check.mjs record                 # いまの評価を security-report/ に記録
 node security/check.mjs record v0.1.0 HEAD     # 過去と現在を比較
-node --test security/check.test.mjs            # 仕組み自体のテスト（Scorecardも必要）
+node --test security/check.test.mjs            # 仕組み自体のテスト
 ```
 
-Scorecardが手元にないと、`all` はその項目を省き、`record` は空欄にします。CIでは必ず実行します。
+Scorecardがない場合とWindowsでは、`all` はその項目を省き、`record` は空欄にします（Windows版はワークフローを正しく判定できないため）。CIでは必ず実行します。
 GitHubでは、Actions → security → Run workflow でも実行できます。
 
 ## 結果の見方
@@ -57,6 +57,7 @@ GitHubでは、Actions → security → Run workflow でも実行できます。
 | `tools` | gitleaksの版、ルールの識別子、禁止語の有無 | - |
 
 `tools` が前回と違うときは、検査のしかたが変わっています。中身の変化とは限りません。
+「対象なし」だった項目が採点対象になるだけでも `score` は動くので、項目ごとの点も見てください。
 `score` は採用項目だけの点なので、公開されているScorecardの総合点とは比べられません。
 
 ## 検出したときの直し方

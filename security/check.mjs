@@ -95,6 +95,8 @@ function scanCommits(ref, words) {
 
 // 手元のファイルだけで判定できる項目に限るので、トークンは要らない。
 function scorecard(dir) {
+  // Windows版 5.7.0 はワークフローを読めず「対象なし」と誤るので、使わない。
+  if (process.platform === 'win32') return null;
   if (spawnSync('scorecard', ['version']).error) {
     if (IN_CI) throw new Error('scorecard が見つかりません。');
     return null;
@@ -129,7 +131,7 @@ function check(mode) {
     console.log(`基準点より後のコミット: ${r.count}件を検査`);
     found.push(...r.found);
     const sc = scorecard(dir);
-    if (!sc) console.log('Scorecard: 未導入のため省略（CIでは必ず実行）');
+    if (!sc) console.log('Scorecard: 未導入、またはWindowsのため省略（CIでは必ず実行）');
     else {
       for (const c of CHECKS) console.log(`Scorecard ${c}: ${sc.scores[c] < 0 ? '対象なし' : `${sc.scores[c]}/10`}${ADVISORY.includes(c) ? '（参考）' : ''}`);
       for (const c of REQUIRED) if (sc.scores[c] >= 0 && sc.scores[c] < 10) found.push({ rule: 'scorecard', where: `${c} が ${sc.scores[c]}/10` });
