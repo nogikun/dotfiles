@@ -81,7 +81,7 @@ test('Windows、WSL、Linux のホームも検出する', async () => {
 
 test('よくある無害な内容は止めない', async () => {
   const t = repo();
-  t.write('a.txt', ['icon@' + '2x.png', 'ssh pi@' + 'raspberrypi.local', 'curl --key ~/.ssh/client-key', '/home/' + 'ubuntu/x', '/Users/' + 'your-name/x',
+  t.write('a.txt', ['icon@' + '2x.png', 'ssh pi@' + 'raspberrypi.local', 'curl --key ~/.ssh/client-key', '/home/' + 'ubuntu/x', 'https://example.com:8080?to=a@' + 'b.example.com', '/Users/' + 'your-name/x',
     'add-users-to-group', `  "guid": "{${UUID}}",`, ''].join('\n'));
   const r = await t.run(['staged']);
   assert.equal(r.code, 0, r.out);
@@ -185,6 +185,18 @@ test('禁止語を内容、ファイル名、コミット文から検出し、�
   assert.equal(r.code, 1);
   assert.equal(r.out.match(/personal-denylist/g).length, 3, r.out);
   assert.ok(!/yamada/i.test(r.out));
+});
+
+test('禁止語を消したコミットと、名前を直したコミットは検出しない', async () => {
+  const t = repo();
+  t.write('a.txt', 'by yamada\n');
+  t.write('yamada.txt', 'x\n');
+  t.commit();
+  t.write('a.txt', 'by me\n');
+  t.git('mv', 'yamada.txt', 'me.txt');
+  t.commit();
+  const r = await t.run(['all'], { PII_DENYLIST: 'yamada' });
+  assert.equal(r.out.match(/personal-denylist/g).length, 1, r.out); // 入れたコミットだけ
 });
 
 test('記録を追記し、前回との差を出す', async () => {

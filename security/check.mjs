@@ -101,7 +101,8 @@ function scanCommits(ref) {
   const range = [ref, ...(known.length ? ['--not', ...known] : [])];
   const commits = lines(git('rev-list', ...range));
   if (!commits.length) return { count: 0, found: [] };
-  const found = gitleaks(['git', '.', `--log-opts=-m --text ${range.join(' ')}`]);
+  // マージは親ごとに差分が出るので、同じ検出をまとめる。
+  const found = [...new Map(gitleaks(['git', '.', `--log-opts=-m --text ${range.join(' ')}`]).map((f) => [`${f.rule} ${f.where}`, f])).values()];
   const messages = join(tmp, `messages${++seq}`);
   mkdirSync(messages);
   for (const c of commits) {
@@ -109,7 +110,10 @@ function scanCommits(ref) {
     const mails = lines(git('show', '-s', '--format=%ae%n%ce', c));
     if (mails.some((m) => !NOREPLY.test(m))) found.push({ rule: 'personal-commit-email', where: `${id}（作者またはコミッター）` });
     writeFileSync(join(messages, id), git('show', '-s', '--format=%B', c));
-    if (words.length && hits(git('show', '-m', '--text', '--format=%an%n%cn%n%B', c))) found.push({ rule: 'personal-denylist', where: id });
+    if (!words.length) continue;
+    // 消した行は対象にしない。対象にすると、直したコミットが検出され続ける。
+    const added = git('show', '-m', '--text', '--format=', c).split('\n').filter((l) => /^(\+|rename to )/.test(l)).join('\n');
+    if (hits(`${git('show', '-s', '--format=%an%n%cn%n%B', c)}\n${added}`)) found.push({ rule: 'personal-denylist', where: id });
   }
   found.push(...gitleaks(['dir', '.'], messages).map((f) => ({ ...f, where: `${f.where}（コミット文の行）` })));
   return { count: commits.length, found };
