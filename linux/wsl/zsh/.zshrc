@@ -254,5 +254,5 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 # -- Android SDK (Windows side via WSL2) --
-export ANDROID_HOME=/mnt/c/Users/takah/AppData/Local/Android/Sdk
+export ANDROID_HOME=/mnt/c/Users/$USER/AppData/Local/Android/Sdk
 export PATH=$PATH:$ANDROID_HOME/platform-tools

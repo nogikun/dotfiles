@@ -262,7 +262,7 @@ compinit
 eval "$(direnv hook zsh)"
 
 # Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/takahashikazuaki/.lmstudio/bin"
+export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
 
 # sssh: Scan SSH（LAN内のSSHサーバーを調べる）
@@ -307,10 +307,10 @@ function sssh() {
 }
 
 # Added by Antigravity
-export PATH="/Users/takahashikazuaki/.antigravity/antigravity/bin:$PATH"
+export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 
 # Added by Antigravity
-export PATH="/Users/takahashikazuaki/.antigravity/antigravity/bin:$PATH"
+export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 
 [[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
 
@@ -323,13 +323,13 @@ alias claude="$HOME/.local/bin/claude"
 export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"
 
 # Added by Antigravity IDE
-export PATH="/Users/takahashikazuaki/.antigravity-ide/antigravity-ide/bin:$PATH"
+export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
 
 # Added by Antigravity IDE
-export PATH="/Users/takahashikazuaki/.antigravity-ide/antigravity-ide/bin:$PATH"
+export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
 
 # Added by Antigravity IDE
-export PATH="/Users/takahashikazuaki/.antigravity-ide/antigravity-ide/bin:$PATH"
+export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
 
 # --- nvm を最後に有効化して /usr/local/bin の古い node より優先させる ---
 # （.zprofile が nvm 読み込み後に /usr/local/bin を PATH 先頭へ再追加するため、ここで上書き）
