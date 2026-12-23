@@ -23,7 +23,7 @@ regex = '''(?i)--(?:api-?key|key|(?:access-)?token|password|secret)(?:["']\s*,\s
 [[rules]]
 id = "url-password"
 description = "URLに書かれたパスワード（postgres://user:pass@host など）"
-regex = '''(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@"'`$<{]*:([^\s/@"'`$<{]{3,})@[a-z0-9\[]'''
+regex = '''(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@"'`$<{]*:([^\s/?#@"'`$<{]{3,})@[a-z0-9\[]'''
 [[rules.allowlists]]
 regexes = ['''(?i)^(?:pass|password|passwd|secret|token|x+|\*+)$''']
 
