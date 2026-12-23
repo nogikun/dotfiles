@@ -6,9 +6,7 @@
         "-y",
         "@smithery/cli@latest", 
         "run",
-        "@kazuph/mcp-taskmanager",
-        "--key",
-        "REDACTED"
+        "@kazuph/mcp-taskmanager"
       ],
       "tools": ["*"]
     },
