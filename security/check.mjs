@@ -7,15 +7,15 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONFIG = join(HERE, '..', '.gitleaks.toml');
 const IN_CI = process.env.GITHUB_ACTIONS === 'true';
 // 個人のdotfilesで意味がある項目だけ。外した項目と理由は README を参照。
-const REQUIRED = ['Binary-Artifacts', 'Dangerous-Workflow', 'Pinned-Dependencies', 'Token-Permissions', 'Vulnerabilities'];
-const ADVISORY = ['License', 'Security-Policy'];
+const REQUIRED = ['Binary-Artifacts', 'Dangerous-Workflow', 'Token-Permissions', 'Vulnerabilities'];
+const ADVISORY = ['Pinned-Dependencies', 'License', 'Security-Policy'];
 const CHECKS = [...REQUIRED, ...ADVISORY];
 const NOREPLY = /(@users\.noreply\.github\.com|^noreply@github\.com)$/i;
 
@@ -31,6 +31,7 @@ const lines = (s) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 const tmp = mkdtempSync(join(tmpdir(), 'dotsec-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 let seq = 0;
+let words = []; // 禁止語
 
 // ref を省くと、いまのインデックス（コミットされる内容）を書き出す。サブモジュールの中身は含まない。
 function exportTree(ref) {
@@ -41,15 +42,29 @@ function exportTree(ref) {
     env.GIT_INDEX_FILE = join(tmp, `index${seq}`);
     run('git', ['read-tree', ref], { env });
   }
-  run('git', ['checkout-index', '-a', `--prefix=${dir.replaceAll('\\', '/')}/`], { env });
+  // リンクは、リンク先のパスを書いた普通のファイルとして出す。リンク先に入った名前や値も検査するため。
+  run('git', ['-c', 'core.symlinks=false', 'checkout-index', '-a', `--prefix=${dir.replaceAll('\\', '/')}/`], { env });
+  for (const path of files(dir)) {
+    const b = readFileSync(path);
+    const le = b[0] === 0xff && b[1] === 0xfe;
+    // Windows PowerShell が書くUTF-16は、そのままではgitleaksが読めない。
+    if (le || (b[0] === 0xfe && b[1] === 0xff)) {
+      const even = b.subarray(0, b.length & ~1);
+      writeFileSync(path, (le ? even : even.swap16()).toString('utf16le').slice(1));
+    }
+  }
   return dir;
+}
+
+function files(dir) {
+  return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath ?? e.path, e.name));
 }
 
 function gitleaks(args, cwd) {
   const out = join(tmp, `leaks${++seq}.json`);
   run('gitleaks', [...args, '--config', CONFIG, '--redact=100', '--no-banner', '--exit-code', '0', '-f', 'json', '-r', out], { cwd });
   return JSON.parse(readFileSync(out, 'utf8')).map((f) => ({
-    rule: f.RuleID, where: `${f.Commit ? `${f.Commit.slice(0, 7)} ` : ''}${f.File}:${f.StartLine}`,
+    rule: f.RuleID, where: `${f.Commit ? `${f.Commit.slice(0, 7)} ` : ''}${place(f.File)}:${f.StartLine}`,
   }));
 }
 
@@ -58,38 +73,45 @@ function denylist() {
   const file = git('rev-parse', '--git-path', 'info/pii-denylist');
   return lines(`${process.env.PII_DENYLIST ?? ''}\n${existsSync(file) ? readFileSync(file, 'utf8') : ''}`).map((w) => w.toLowerCase());
 }
-const hits = (text, words) => words.some((w) => text.toLowerCase().includes(w));
+const hits = (text) => words.some((w) => text.toLowerCase().includes(w));
+// ファイル名そのものが、禁止語、メール、キーを含むことがある。
+const place = (name) => (hits(name) || /@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(name) ? '（伏せたファイル名）' : name);
 
-function scanTree(dir, words) {
+function scanTree(dir) {
   const found = gitleaks(['dir', '.'], dir);
+  // これがあると、検出が黙って消える。例外は理由を書ける .gitleaks.toml に置く。
+  if (existsSync(join(dir, '.gitleaksignore'))) found.push({ rule: 'gitleaksignore', where: '.gitleaksignore は使えません' });
   if (words.length) {
-    for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-      if (!e.isFile()) continue;
-      const path = join(e.parentPath ?? e.path, e.name);
+    for (const path of files(dir)) {
       const name = relative(dir, path);
-      if (hits(name, words)) found.push({ rule: 'personal-denylist', where: '（ファイル名）' });
+      if (hits(name)) found.push({ rule: 'personal-denylist', where: '（ファイル名）' });
       readFileSync(path, 'utf8').split('\n').forEach((l, i) => {
-        if (hits(l, words)) found.push({ rule: 'personal-denylist', where: `${hits(name, words) ? '（伏せたファイル名）' : name}:${i + 1}` });
+        if (hits(l)) found.push({ rule: 'personal-denylist', where: `${place(name)}:${i + 1}` });
       });
     }
   }
   return found;
 }
 
-// 基準点より後のコミット。途中で消した値も、作者のメールも対象にする。
-function scanCommits(ref, words) {
+// 基準点より後のコミット。途中で消した値、コミット文、作者のメールも対象にする。
+function scanCommits(ref) {
+  if (git('rev-parse', '--is-shallow-repository') === 'true') throw new Error('履歴が一部しかありません。git fetch --unshallow を実行してください。');
   const known = lines(readFileSync(join(HERE, 'baseline.txt'), 'utf8')).filter((l) => !l.startsWith('#'))
     .filter((sha) => spawnSync('git', ['cat-file', '-e', `${sha}^{commit}`]).status === 0);
   const range = [ref, ...(known.length ? ['--not', ...known] : [])];
   const commits = lines(git('rev-list', ...range));
   if (!commits.length) return { count: 0, found: [] };
-  const found = gitleaks(['git', '.', `--log-opts=${range.join(' ')}`], git('rev-parse', '--show-toplevel'));
+  const found = gitleaks(['git', '.', `--log-opts=-m --text ${range.join(' ')}`]);
+  const messages = join(tmp, `messages${++seq}`);
+  mkdirSync(messages);
   for (const c of commits) {
     const id = c.slice(0, 7);
     const mails = lines(git('show', '-s', '--format=%ae%n%ce', c));
     if (mails.some((m) => !NOREPLY.test(m))) found.push({ rule: 'personal-commit-email', where: `${id}（作者またはコミッター）` });
-    if (words.length && hits(git('show', '--format=%an%n%cn%n%B', c), words)) found.push({ rule: 'personal-denylist', where: id });
+    writeFileSync(join(messages, id), git('show', '-s', '--format=%B', c));
+    if (words.length && hits(git('show', '-m', '--text', '--format=%an%n%cn%n%B', c))) found.push({ rule: 'personal-denylist', where: id });
   }
+  found.push(...gitleaks(['dir', '.'], messages).map((f) => ({ ...f, where: `${f.where}（コミット文の行）` })));
   return { count: commits.length, found };
 }
 
@@ -105,7 +127,7 @@ function scorecard(dir) {
   const scores = Object.fromEntries(j.checks.map((c) => [c.name, c.score]));
   const missing = CHECKS.filter((c) => !(c in scores));
   if (missing.length) throw new Error(`scorecard が判定しなかった項目: ${missing.join(', ')}`);
-  return { score: j.score, scores };
+  return { score: j.score, scores, version: j.scorecard.version };
 }
 
 function report(found) {
@@ -116,10 +138,9 @@ function report(found) {
 }
 
 function check(mode) {
-  const words = denylist();
   const staged = mode === 'staged';
   const dir = exportTree(staged ? undefined : 'HEAD');
-  const found = scanTree(dir, words);
+  const found = scanTree(dir);
   if (staged) {
     const ids = [git('var', 'GIT_AUTHOR_IDENT'), git('var', 'GIT_COMMITTER_IDENT')];
     if (ids.some((i) => !NOREPLY.test(/<(.*)>/.exec(i)[1]))) {
@@ -127,7 +148,7 @@ function check(mode) {
     }
   } else {
     // PRではGitHubが作る仮のマージではなく、PR側の先端を見る。
-    const r = scanCommits(process.env.HISTORY_REF || 'HEAD', words);
+    const r = scanCommits(process.env.HISTORY_REF || 'HEAD');
     console.log(`基準点より後のコミット: ${r.count}件を検査`);
     found.push(...r.found);
     const sc = scorecard(dir);
@@ -149,11 +170,11 @@ const LABEL = {
 };
 const COMPARED = ['secrets', 'personal', 'new_commit_findings', 'score', ...CHECKS];
 
-function measure(ref, words) {
+function measure(ref) {
   const dir = exportTree(ref);
-  const found = scanTree(dir, words);
+  const found = scanTree(dir);
   const personal = found.filter((f) => f.rule.startsWith('personal-')).length;
-  const commits = scanCommits(ref, words);
+  const commits = scanCommits(ref);
   const sc = scorecard(dir);
   const short = git('rev-parse', '--short=7', `${ref}^{commit}`);
   return {
@@ -168,7 +189,7 @@ function measure(ref, words) {
     score: sc?.score ?? '',
     ...Object.fromEntries(CHECKS.map((c) => [c, !sc || sc.scores[c] < 0 ? '' : sc.scores[c]])),
     // 道具やルールを変えると件数も変わるので、比較できる条件を残す。
-    tools: `gitleaks-${run('gitleaks', ['version']).trim()}/rules-${git('hash-object', CONFIG).slice(0, 7)}${words.length ? '/denylist' : ''}`,
+    tools: `gitleaks-${run('gitleaks', ['version']).trim()}/rules-${git('hash-object', CONFIG).slice(0, 7)}${sc ? `/scorecard-${sc.version}` : ''}${words.length ? '/denylist' : ''}`,
   };
 }
 
@@ -212,9 +233,11 @@ function record(args) {
   while (args.length) {
     const a = args.shift();
     if (a === '--out') out = args.shift();
+    else if (a.startsWith('-')) throw new Error(`使えない指定です: ${a}`);
     else refs.push(a);
   }
   if (!out) throw new Error('--out の後に保存先を指定してください。');
+  out = resolve(START, out);
   mkdirSync(out, { recursive: true });
   const csv = join(out, 'history.csv');
   let rows = [];
@@ -222,8 +245,7 @@ function record(args) {
     const [head, ...body] = lines(readFileSync(csv, 'utf8')).map((l) => l.split(','));
     rows = body.map((r) => Object.fromEntries(COLUMNS.map((c) => [c, r[head.indexOf(c)] ?? ''])));
   }
-  const words = denylist();
-  for (const ref of refs.length ? refs : ['HEAD']) rows.push(measure(ref, words));
+  for (const ref of refs.length ? refs : ['HEAD']) rows.push(measure(ref));
   writeFileSync(csv, `${[COLUMNS, ...rows.map((r) => COLUMNS.map((c) => r[c]))].map((r) => r.join(',')).join('\n')}\n`);
   const md = markdown(rows);
   writeFileSync(join(out, 'REPORT.md'), md);
@@ -232,8 +254,12 @@ function record(args) {
   return 0;
 }
 
+const START = process.cwd();
 const [mode, ...rest] = process.argv.slice(2);
 try {
+  // 下の階層から実行しても、リポジトリ全体を検査する。
+  process.chdir(git('rev-parse', '--show-toplevel'));
+  words = denylist();
   if (mode === 'staged' || mode === 'all') process.exitCode = check(mode);
   else if (mode === 'record') process.exitCode = record(rest);
   else throw new Error('使い方: node security/check.mjs staged | all | record [--out DIR] [REF...]');
