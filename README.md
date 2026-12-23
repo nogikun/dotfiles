@@ -56,3 +56,7 @@ cd macos
 chmod +x setup.sh
 ./setup.sh
 ```
+
+## 🔒 Security checks
+
+秘密情報と個人情報の混入を、コミット前とGitHub Actionsで検査しています。準備、実行方法、結果の見方は [security/README.md](security/README.md) を参照してください。
