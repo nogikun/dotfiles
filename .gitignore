@@ -1,3 +1,7 @@
 .DS_Store
 *.Identifier
 security-report/
+.claude/worktrees/
+.claude/settings.local.json
+tools/claude/mods/*/.claude-plugin/types/
+tools/claude/mods/*/tsconfig.json

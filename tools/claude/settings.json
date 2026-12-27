@@ -1,0 +1,43 @@
+{
+  "model": "opus[1m]",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "agentPushNotifEnabled": true,
+  "enabledPlugins": {
+    "skill-creator@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "nogikun@nogikun": true,
+    "aws-icons@nogikun": true,
+    "claat@nogikun": true,
+    "usable-xlsm@nogikun": true,
+    "active-reader@nogikun": true,
+    "aws-architecture@nogikun": true,
+    "scribe@nogikun": true,
+    "yomiyasu@yomiyasu": true,
+    "presenter@nogikun": true,
+    "html-deck@nogikun": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "nogikun": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/nogikun/skills.git"
+      }
+    },
+    "yomiyasu": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/nanaism/yomiyasu.git"
+      }
+    }
+  }
+}
