@@ -1,6 +1,6 @@
 // Claude Code の statusLine。stdin で受け取った JSON から 2 行を出力する。
 //   フォルダー名  ブランチ名* +追加行 -削除行      (* は未コミットの変更あり)
-//   モデル名 effort | ctx バー 使用率 | 5h 使用率 →回復時刻 | 7d 使用率 →回復日
+//   main | モデル名 effort | ctx バー 使用率 | 5h 使用率 →回復時刻 | 7d 使用率 →回復日
 // 使用率は 0% = 緑 → 50% = 黄 → 100% = 赤 で色付けする。
 // 端末の幅が 80 桁未満のときは、バーと回復時刻を省く。
 const { spawnSync } = require('child_process');
@@ -62,7 +62,9 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
     gitInfo(cwd),
     added || removed ? `${paint(32, `+${added}`)} ${paint(31, `-${removed}`)}` : '',
   ];
+  // 先頭の main は、mods/agent-tree がこの行を見つけて開閉できるようにするための目印でもある
   const usage = [
+    'main',
     [(j.model?.display_name || '').replace(/\s*\(.*?\)/g, ''), j.effort?.level && dim(j.effort.level)]
       .filter(Boolean).join(' '),
     `ctx ${wide ? bar(ctx) + ' ' : ''}${pct(ctx)}`,

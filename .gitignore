@@ -1,2 +1,6 @@
 .DS_Store
 *.Identifier
+.claude/worktrees/
+.claude/settings.local.json
+tools/claude/mods/*/.claude-plugin/types/
+tools/claude/mods/*/tsconfig.json
