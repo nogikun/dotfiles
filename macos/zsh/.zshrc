@@ -130,13 +130,15 @@ alias ohmyzsh="thunar ~/.oh-my-zsh"
 
 # exa --icons
 # ls
-alias ls='eza --icons'
-alias l='eza --icons -lh'
-alias ll='eza --icons -lah'
-alias la='eza --icons -A'
-alias lm='eza --icons -m'
-alias lr='eza --icons -R'
-alias lg='eza --icons -l --group-directories-first'
+if command -v eza > /dev/null; then
+  alias ls='eza --icons'
+  alias l='eza --icons -lh'
+  alias ll='eza --icons -lah'
+  alias la='eza --icons -A'
+  alias lm='eza --icons -m'
+  alias lr='eza --icons -R'
+  alias lg='eza --icons -l --group-directories-first'
+fi
 
 # git
 alias gcl='git clone --depth 1'
@@ -161,7 +163,7 @@ precmd(){
 
 
 # Set up fzf key bindings and fuzzy completion
-eval "$(fzf --zsh)"
+eval "$(fzf --zsh 2> /dev/null)" # 0.48 以降
 
 # --- setup fzf theme ---
 fg="#CBE0F0"
@@ -191,7 +193,7 @@ _fzf_compgen_dir() {
   fd --type=d --hidden --exclude .git . "$1"
 }
 
-source ~/.oh-my-zsh/custom/fzf-git/fzf-git.sh
+[ -f ~/.oh-my-zsh/custom/fzf-git/fzf-git.sh ] && source ~/.oh-my-zsh/custom/fzf-git/fzf-git.sh
 
 show_file_or_dir_preview="if [ -d {} ]; then eza --tree --color=always {} | head -200; else bat -n --color=always --line-range :500 {}; fi"
 
@@ -219,7 +221,7 @@ export BAT_THEME=tokyonight_night
 
 # ---- Eza (better ls) -----
 
-alias ls="eza --icons=always"
+command -v eza > /dev/null && alias ls="eza --icons=always"
 
 
 # -- git switcher --
@@ -239,14 +241,14 @@ function select-git-switch() {
 }
 zle -N select-git-switch
 bindkey "^g" select-git-switch # 「control + G」で実行
-source "$HOME/.rye/env"
+[ -f "$HOME/.rye/env" ] && source "$HOME/.rye/env"
 export PATH=~/.npm-global/bin:$PATH
 
 export PATH=$PATH:$HOME/Library/Android/sdk/platform-tools
 export PATH="$HOME/.npm-global/bin:$PATH"
 
 
-. "$HOME/.local/bin/env"
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
@@ -259,7 +261,7 @@ compinit
 # End of Docker CLI completions
 
 # -- direnv --
-eval "$(direnv hook zsh)"
+eval "$(direnv hook zsh 2> /dev/null)"
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/user/.lmstudio/bin"

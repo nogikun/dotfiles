@@ -25,34 +25,60 @@
 
 ### 1. Install tools
 
-必要なツール等をインストールする。
+必要なツールをインストールし、リポジトリを `~` 直下に clone する。
 
-■ Linux
+■ Linux (Ubuntu / WSL)
+
+WSL では、`/mnt/c` ではなく WSL 側の `~` に clone する。
 
 ```sh
-sudo apt install stow
+sudo apt install stow zsh git curl
+chsh -s "$(command -v zsh)"   # 反映するにはログインし直す
+RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+git clone https://github.com/nogikun/dotfiles.git ~/dotfiles
 ```
 
 ■ macOS
 
 ```sh
 brew install stow
+RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+git clone https://github.com/nogikun/dotfiles.git ~/dotfiles
+```
+
+■ Linux / macOS 共通 (任意)
+
+ファイル検索やプレビュー、アイコン付きの `ls` に使う。apt の fzf は古いことがあるため、[Homebrew](https://brew.sh/) で入れる。
+Claude Code の設定には node も必要。
+
+```sh
+brew install fzf fd bat eza direnv node
 ```
 
 ■ Windows
 
-stow は不要。PowerShell 7 (pwsh) と oh-my-posh を用意する。
+stow は不要。node は Claude Code の設定に使う。
 
 ```powershell
+winget install Git.Git -s winget
 winget install Microsoft.PowerShell -s winget
 winget install JanDeDobbeleer.OhMyPosh -s winget
+winget install OpenJS.NodeJS.LTS -s winget   # 入っていない場合だけ
 ```
 
-glow などの CLI ツールは `windows/winget.json` で管理し、まとめてインストールする。
+ターミナルを開き直してから clone する。
+
+```powershell
+git clone https://github.com/nogikun/dotfiles.git $HOME\dotfiles
+```
+
+Windows Terminal の「設定 → 既定のプロファイル」は「PowerShell」(PowerShell 7) にする。「Windows PowerShell」には設定が反映されない。
+
+glow などの CLI ツールは `windows/winget.json` で管理し、clone した後にまとめてインストールする。
 追加するときは `PackageIdentifier` を1行足して再実行する (インストール済みのものは更新されない)。
 
 ```powershell
-cd windows
+cd ~\dotfiles\windows
 winget import -i .\winget.json --no-upgrade   # または task packages
 ```
 
@@ -61,23 +87,26 @@ winget import -i .\winget.json --no-upgrade   # または task packages
 
 ### 2. Run setup.sh
 
-自身のOSに従って任意のシェルスクリプトを実行する。
+自身のOSに従って任意のシェルスクリプトを実行する。何度実行してもよい。
 
 ■ Linuxの場合
 
+WSL か Ubuntu かは自動で判別する。`./setup.sh wsl` のように指定もできる。
+
 ```sh
-cd linux
-chmod +x setup.sh
+cd ~/dotfiles/linux
 ./setup.sh
 ```
 
 ■ macOSの場合
 
 ```sh
-cd macos
-chmod +x setup.sh
+cd ~/dotfiles/macos
 ./setup.sh
 ```
+
+zsh のプラグイン (サブモジュール) は自動で取得し、既存の `~/.zshrc` は `~/.zshrc.<日時>.bak` に退避する。
+`conflict` と表示されて止まったときは、表示されたファイルを移動してから再実行する。
 
 ■ Windowsの場合
 
@@ -85,7 +114,7 @@ PowerShell 7 (pwsh) で実行する。`oh-my-posh` が未インストールの�
 スクリプト内で winget によるインストールを確認されます。
 
 ```powershell
-cd windows
+cd ~\dotfiles\windows
 pwsh -File .\setup.ps1
 ```
 

@@ -1,70 +1,79 @@
 #!/bin/bash
+set -euo pipefail
 
 # =============================== #
 #    Check System Requirements    #
-# ------------------------------- #
-# 1. Checking os                  #
-# 2. Checking Shell               #
-# 3. Checking Dependencies        #
 # =============================== #
 
-# 1. Checking os ---------------- #
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "❌️ This setup script is intended for macOS systems only."
   exit 1
 fi
 
-# 2. Checking Shell ------------- #
-if [[ "$SHELL" != *"zsh"* ]]; then
-  echo "⚠️ The default shell is not zsh. "
-  echo "zsh をデフォルトシェルに設定してから再度実行してください。"
+if [[ "${SHELL:-}" != *"zsh"* ]]; then
+  echo "⚠️ The default shell is not zsh."
+  echo "zsh をデフォルトシェルに設定し、ログインし直してから再度実行してください。"
   exit 1
 fi
 
-# 3. Checking Dependencies ------ #
 if ! command -v stow > /dev/null 2>&1; then
-	echo "⚠️ GNU Stow がインストールされていません。先にインストールしてください。"
-	exit 1
+  echo "⚠️ GNU Stow がインストールされていません。先にインストールしてください。"
+  exit 1
+fi
+
+# ないまま stow すると、~/.oh-my-zsh 自体がリポジトリへのリンクになる
+if [[ ! -f ~/.oh-my-zsh/oh-my-zsh.sh ]]; then
+  echo "⚠️ Oh My Zsh がインストールされていません。README の手順で先にインストールしてください。"
+  exit 1
 fi
 
 # =============================== #
 #          Symlink Setup          #
-# ------------------------------- #
-# 1. zsh (Oh My Zsh)              #
-# 2. coding-agents                #
 # =============================== #
 
 # dotfiles ディレクトリの絶対パス
 DOTFILES_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$DOTFILES_DIR/macos"
 
 # zsh (Oh My Zsh) --------------- #
-cd "$DOTFILES_DIR/macos" || exit 1
-stow -t ~ zsh
+# プラグイン (サブモジュール) が未取得なら取得する
+if git submodule status . | grep '^-' > /dev/null; then
+  git submodule update --init .
+fi
+
+# 既存の .zshrc は退避する
+if [[ -f ~/.zshrc && ! -L ~/.zshrc ]]; then
+  backup=~/.zshrc."$(date +%Y%m%d%H%M%S)".bak
+  mv ~/.zshrc "$backup"
+  echo "🗃️ 既存の .zshrc を退避しました: $backup"
+fi
+
+# example* は Oh My Zsh 本体にも同じファイルがあり、競合する
+stow --ignore='example\..*' -t ~ zsh
+echo "🔗 zsh"
 # ------------------------------- #
 
 # WezTerm ----------------------- #
+# ないまま stow すると、~/.config 全体がリポジトリへのリンクになる
+mkdir -p ~/.config/wezterm
 stow -t ~ wezterm
+echo "🔗 WezTerm"
 # ------------------------------- #
 
 # coding-agents ----------------- #
-cd "$DOTFILES_DIR/macos/coding-agents/.copilot" || exit 1
-
-# ~/.copilot ディレクトリが存在しない場合は作成
 mkdir -p ~/.copilot
-
-# 適用
-stow -t ~/.copilot config.json
-stow -t ~/.copilot mcp-config.json
+stow -d coding-agents -t ~/.copilot .copilot
+echo "🔗 Copilot"
 # ------------------------------- #
 
-# Claude Code statusLine -------- #
+# Claude Code ------------------- #
 if command -v node > /dev/null 2>&1; then
   node "$DOTFILES_DIR/tools/claude/setup.js"
 else
-  echo "⚠️ node が見つからないため、Claude Code の statusLine 設定をスキップしました。"
+  echo "⚠️ node が見つからないため、Claude Code の設定をスキップしました。"
 fi
 # ------------------------------- #
 
 echo "✅ Setup completed successfully!"
 
-exec zsh
+exec "$SHELL"
