@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BackgroundBlur</key>
+	<real>0.5972205153714107</real>
+	<key>BackgroundColor</key>
+	<data>
+	YnBsaXN0MDDUAQIDBAUGFRhZJGFyY2hpdmVyWCRvYmplY3RzVCR0b3BYJHZlcnNpb25f
+	EA9OU0tleWVkQXJjaGl2ZXKjBwgPVSRudWxs0wkKCwwNDlYkY2xhc3NcTlNDb2xvclNw
+	YWNlVU5TUkdCgAIQAU8QKjAuMTA0MTEzODkxNyAwLjExNDMzMzc3ODYgMC4xMzY2MjM0
+	NzIgMC43ANIQERITWCRjbGFzc2VzWiRjbGFzc25hbWWiExRXTlNDb2xvclhOU09iamVj
+	dNEWF1Ryb290gAESAAGGoAgRGyQpMkRITlVcaW9xc6Clrrm8xM3Q1dcAAAAAAAABAQAA
+	AAAAAAAZAAAAAAAAAAAAAAAAAAAA3A==
+	</data>
+	<key>Bell</key>
+	<false/>
+	<key>CursorType</key>
+	<integer>2</integer>
+	<key>Font</key>
+	<data>
+	YnBsaXN0MDDUAQIDBAUGGBtZJGFyY2hpdmVyWCRvYmplY3RzVCR0b3BYJHZlcnNpb25f
+	EA9OU0tleWVkQXJjaGl2ZXKkBwgRElUkbnVsbNQJCgsMDQ4PEFYkY2xhc3NWTlNOYW1l
+	Vk5TU2l6ZVhOU2ZGbGFnc4ADgAIjQCoAAAAAAAAQEF8QE01lc2xvTEdTTkZNLVJlZ3Vs
+	YXLSExQVFlgkY2xhc3Nlc1okY2xhc3NuYW1lohYXVk5TRm9udFhOU09iamVjdNEZGlRy
+	b290gAESAAGGoAgRGyQpMkRJT1hfZm12eHqDhZugqbS3vsfKz9EAAAAAAAABAQAAAAAA
+	AAAcAAAAAAAAAAAAAAAAAAAA1g==
+	</data>
+	<key>FontAntialias</key>
+	<true/>
+	<key>FontHeightSpacing</key>
+	<real>1.0</real>
+	<key>FontWidthSpacing</key>
+	<real>1.0</real>
+	<key>ProfileCurrentVersion</key>
+	<real>2.09</real>
+	<key>TextColor</key>
+	<data>
+	YnBsaXN0MDDUAQIDBAUGFRhZJGFyY2hpdmVyWCRvYmplY3RzVCR0b3BYJHZlcnNpb25f
+	EA9OU0tleWVkQXJjaGl2ZXKjBwgPVSRudWxs0wkKCwwNDlYkY2xhc3NcTlNDb2xvclNw
+	YWNlVU5TUkdCgAIQAUYxIDEgMQDSEBESE1gkY2xhc3Nlc1okY2xhc3NuYW1lohMUV05T
+	Q29sb3JYTlNPYmplY3TRFhdUcm9vdIABEgABhqAIERskKTJESE5VXGlvcXN6f4iTlp6n
+	qq+xAAAAAAAAAQEAAAAAAAAAGQAAAAAAAAAAAAAAAAAAALY=
+	</data>
+	<key>columnCount</key>
+	<integer>140</integer>
+	<key>name</key>
+	<string>Herdr</string>
+	<key>rowCount</key>
+	<integer>40</integer>
+	<key>type</key>
+	<string>Window Settings</string>
+	<key>useOptionAsMetaKey</key>
+	<true/>
+</dict>
+</plist>

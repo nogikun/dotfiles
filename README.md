@@ -123,6 +123,19 @@ cd ~/dotfiles/macos
 zsh のプラグイン (サブモジュール) は自動で取得し、既存の `~/.zshrc` は `~/.zshrc.<日時>.bak` に退避する。
 `conflict` と表示されて止まったときは、表示されたファイルを移動してから再実行する。
 
+**標準の「ターミナル」で herdr を使う場合 (任意)**
+
+枠の縦線が行ごとに途切れるときは、行間の狭い MesloLGS Nerd Font Mono (13pt) を使う
+[`Herdr` プロファイル](macos/terminal/Herdr.terminal) を追加する。
+
+```sh
+brew install --cask font-meslo-lg-nerd-font  # フォントがない場合だけ
+open ~/dotfiles/macos/terminal/Herdr.terminal
+```
+
+開いたウインドウで `herdr` を実行する。次回からは「シェル → 新規タブ → Herdr」を選ぶ。
+既定のプロファイルと他のタブは変わらない。`setup.sh` では自動で読み込まない。
+
 ■ Windowsの場合
 
 PowerShell 7 (pwsh) で実行する。`oh-my-posh` が未インストールの場合は、
