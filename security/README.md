@@ -66,6 +66,7 @@ GitHubでは、Actions → security → Run workflow でも実行できます。
 - **秘密情報:** まず発行元で無効化する。ファイルから消すだけでは履歴に残ります。
 - **`personal-home-path`:** `$HOME` や `$USER` に置き換える。
 - **`personal-commit-email`:** 上の `user.email` を設定し、pushする前なら `git commit --amend --reset-author --no-edit` で直す。
+- **マージコミットの `personal-commit-email`:** GitHub が付けるメールは、手元の `user.email` では決まりません。上の「Keep my email addresses private」を有効にするか、`gh pr merge <番号> --merge --author-email "$(git config user.email)"` でマージする。PR の検査では、マージ前なので検出できません。
 - **誤検出:** その行の末尾にコメントで `gitleaks:allow` と書く。コメントを書けないJSONや、ファイル名で検出する `sensitive-file` では、`.gitleaks.toml` の対象ルールに例外を足す。理由も残してください。`.gitleaksignore` は、検出が黙って消えるため使えません。
 - **push済みの履歴にある検出:** ファイルを直しても残ります。無効化などの対処を終えて受け入れるなら、そのコミットを `baseline.txt` に足す。それより前の履歴も検査対象から外れます。
 

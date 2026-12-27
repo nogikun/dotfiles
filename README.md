@@ -174,7 +174,7 @@ cd ~/dotfiles/linux/ubuntu
 stow -D -t ~ zsh
 ```
 
-リンクだけが外れます。その後、退避された `~/.zshrc.<日時>.bak` を `~/.zshrc` に戻します。
+リンクだけが外れます。セットアップで入れたツールは残るので、不要なら `brew uninstall` や `winget uninstall` で消してください。その後、退避された `~/.zshrc.<日時>.bak` を `~/.zshrc` に戻します。
 Windows では `$PROFILE` を削除し、`$PROFILE.<日時>.bak` があれば戻します。
 
 ### Claude Code の設定 (任意)
