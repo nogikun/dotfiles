@@ -53,6 +53,10 @@ jobs:
           grep -q 'theme=heapbytes' out.txt
           # docker がないときの1行は Oh My Zsh の docker プラグインが出す
           if grep -hiE 'not found|no such file|parse error' out.txt err.txt | grep -v 'command not found: docker'; then exit 1; fi
+      - name: ステータスラインに、この PC のプロンプトが出る
+        run: |
+          echo '{}' | node tools/claude/statusline.js | tee line.txt
+          head -1 line.txt | grep -q '\[.*\] \[.*\]'
       - name: ツール選択のキー操作
         run: python3 scripts/select_tools_test.py
       - name: 選んだツールを実際に入れる
@@ -78,6 +82,14 @@ jobs:
       - run: 'python -m pip install --only-binary=:all: pywinpty==3.1.2'
       - name: ツール選択のキー操作
         run: python scripts/select_tools_test.py
+      - name: winget がなければ入れる
+        # ふつうの Windows 11 には最初から入っているが、CI の ARM 版の環境にはないことがある
+        run: |
+          if (Get-Command winget -ErrorAction SilentlyContinue) { winget --version; exit 0 }
+          Write-Host '::notice::winget がないため、入れます'
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          Repair-WinGetPackageManager -AllUsers -Latest
+          "$env:LOCALAPPDATA\Microsoft\WindowsApps" >> $env:GITHUB_PATH
       - name: セットアップを実行し、選んだツールを実際に入れる
         run: python scripts/select_tools_test.py real
       - name: もう一度実行できる
@@ -94,3 +106,11 @@ jobs:
         run: |
           node tools/claude/setup.js && node tools/claude/setup.js
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: ステータスラインに、この PC のプロンプトが出る
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
+          $env:POSH_LOCAL_IP = '192.0.2.10'
+          $out = '{}' | node tools/claude/statusline.js | Out-String
+          $out
+          if ($out -notmatch '192\.0\.2\.10' -or $out -match '╭') { throw 'プロンプトが出ていません' }

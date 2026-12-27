@@ -99,7 +99,7 @@ def keys_test():
         tools = ["fzf", "bat", "eza", "gitleaks"]
         for name in ["stow", "fd", "direnv", "node"]:
             fake(name, "#!/bin/sh\n")
-        fake("brew", f'#!/bin/sh\nshift\nfor a; do echo "$a" >> "{log}"; done\n')
+        fake("brew", f'#!/bin/sh\n[ -n "$HOMEBREW_NO_ASK" ] || exit 9\nshift\nfor a; do echo "$a" >> "{log}"; done\n')
         env = {"PATH": f"{d}:/usr/bin:/bin", "HOME": d, "TERM": "xterm-256color", "LANG": "en_US.UTF-8"}
         cmd = ["/bin/bash", os.path.join(ROOT, "scripts", "select-tools.sh")]
 
@@ -154,9 +154,16 @@ def real_test():
         t = Terminal(["/bin/bash", os.path.join(ROOT, "macos" if sys.platform == "darwin" else "linux", "setup.sh")], env)
     t.wait_for("Enter:", 300)
     t.send(ENTER)
-    code = t.finish(900)
+    code = t.finish(600)
     print(t.text()[-6000:])
     return code
 
 
-sys.exit(real_test() if sys.argv[1:] == ["real"] else keys_test())
+try:
+    code = real_test() if sys.argv[1:] == ["real"] else keys_test()
+except AssertionError as e:
+    # CI の画面に、理由をそのまま出す
+    if os.environ.get("GITHUB_ACTIONS"):
+        print("::error::" + str(e).replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+    raise
+sys.exit(code)
