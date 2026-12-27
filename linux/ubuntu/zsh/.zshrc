@@ -74,7 +74,7 @@ ZSH_THEME="heapbytes"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(virtualenv git docker brew github pyenv pip python celery zsh-completions zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(virtualenv git docker brew gh pyenv pip python celery zsh-completions zsh-autosuggestions zsh-syntax-highlighting)
 
 # プラグインとして読み込むだけでは、補完の初期化 (compinit) に間に合わない
 fpath+=("$ZSH/custom/plugins/zsh-completions/src")
