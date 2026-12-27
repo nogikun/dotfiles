@@ -1,0 +1,6 @@
+{
+  "name": "agent-tree",
+  "version": "0.1.0",
+  "description": "プロンプトの下に、今の作業と、サブエージェントごとの使用率・作業をクリックで開閉できる形で表示する",
+  "types": "./types/index.d.ts"
+}
