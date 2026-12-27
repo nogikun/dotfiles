@@ -170,6 +170,13 @@ test('後のコミットで消した値と、過去の作者メールを履歴�
   t.git('rm', '-q', '-f', 'a.json');
   t.git('config', 'user.email', BAD_MAIL);
   t.commit();
+  // CI用の files は、いまのファイルだけを見る
+  assert.equal((await t.run(['files'])).code, 0);
+  t.write('b.json', `"${UUID}"`);
+  t.commit();
+  assert.equal((await t.run(['files'])).code, 1);
+  t.git('rm', '-q', '-f', 'b.json');
+  t.commit();
   const r = await t.run(['all']);
   assert.equal(r.code, 1);
   assert.match(r.out, /uuid-credential {2}[0-9a-f]{7} a\.json/);
