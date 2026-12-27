@@ -1,0 +1,51 @@
+name: setup
+
+# まっさらな環境で README の手順どおりに動くかを確かめる
+on:
+  pull_request:
+    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'tools/claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, dir: linux }
+          - { os: macos-latest, dir: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 必要なツールを入れる
+        run: if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -qy stow zsh; else brew install stow; fi
+      - name: Oh My Zsh を入れる
+        run: RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+      - name: 2回続けて実行できる
+        run: |
+          export SHELL="$(command -v zsh)"
+          ./setup.sh < /dev/null
+          ./setup.sh < /dev/null
+        working-directory: ${{ matrix.dir }}
+      - name: リンクと zsh の起動を確かめる
+        run: |
+          test -L ~/.zshrc
+          test -f ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
+          test ! -L ~/.oh-my-zsh
+          if [ "$RUNNER_OS" = macOS ]; then
+            test ! -L ~/.config
+            test -f ~/.config/wezterm/wezterm.lua
+            test -f ~/.copilot/config.json
+            test -f ~/.copilot/mcp-config.json
+          fi
+          zsh -ic 'echo "theme=$ZSH_THEME"' < /dev/null > out.txt 2> err.txt
+          cat out.txt err.txt
+          grep -q 'theme=heapbytes' out.txt
+          # docker がないときの1行は Oh My Zsh の docker プラグインが出す
+          if grep -hiE 'not found|no such file|parse error' out.txt err.txt | grep -v 'command not found: docker'; then exit 1; fi
