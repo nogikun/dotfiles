@@ -8,9 +8,9 @@ const os = require('os');
 const path = require('path');
 
 // 公開リポジトリに保存してよい項目。env, hooks, permissions, autoMode などの
-// 秘密情報や PC 固有の値を含みうるものは入れない
+// 秘密情報や PC 固有の値を含みうるものと、PC ごとに変える model は入れない
 const SHARED = [
-  'model', 'modelSettings', 'agentPushNotifEnabled', 'enabledPlugins', 'extraKnownMarketplaces',
+  'modelSettings', 'agentPushNotifEnabled', 'enabledPlugins', 'extraKnownMarketplaces',
   'theme', 'tui', 'editorMode', 'viewMode', 'verbose', 'prefersReducedMotion',
   'spinnerVerbs', 'spinnerTipsEnabled', 'syntaxHighlightingDisabled', 'showTurnDuration', 'timeFormat',
 ];
@@ -50,6 +50,9 @@ if (args.some((arg) => arg !== '--save')) {
 
 if (args.includes('--save')) {
   const local = read(settingsFile);
+  // 自作のスキルは https://github.com/nogikun/skills で管理する
+  delete local.extraKnownMarketplaces?.nogikun;
+  for (const id of Object.keys(local.enabledPlugins || {})) if (id.endsWith('@nogikun')) delete local.enabledPlugins[id];
   const markets = Object.entries(local.extraKnownMarketplaces || {});
   local.extraKnownMarketplaces = Object.fromEntries(markets.filter(([, market]) => isPublicSource(market)));
   for (const [name, market] of markets) {
