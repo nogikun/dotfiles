@@ -193,7 +193,7 @@ node tools/claude/setup.js
 公開リポジトリのため、`.credentials.json` や API キーなどの秘密情報は `tools/claude/` に入れないでください。
 
 ```
-dotfiles  main* +120 -34
+[ ~/dotfiles] [ 192.168.1.5] ( main*)  +120 -34
 main | Opus 5.6 high | ctx ████░░░░░░ 42% | 5h 90% →18:30 | 7d 5% →1/2
 ```
 
@@ -210,7 +210,7 @@ statusline.js をリポジトリから直接参照しているため、dotfiles 
 `setup.js` が `CLAUDE_CODE_PLUGIN_DIRS` に登録するので、反映後に Claude Code を再起動してください (v2.1.280 以降)。
 
 ```
-dotfiles  main* +120 -34
+[ ~/dotfiles] [ 192.168.1.5] ( main*)  +120 -34
 ▾ main                    | Opus 5.6 medium | ctx ███████░░░ 68%  | 5h 13% →20:10 | 7d 7% →12/30 | 3s     テストを実行
 └ Explore: 設定を調べる   | Opus 5.6 medium | ctx █░░░░░░░░░ 12%  | 1s     Read README.md
 └ Explore: 使用箇所を探す | Opus 5.6 medium | ctx █████████░ 85%  | 完了 5s
