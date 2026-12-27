@@ -1,6 +1,7 @@
-// ~/.claude/settings.json の statusLine を、このリポジトリの statusline.js に向ける。
-// settings.json のほかのキー (hooks, permissions, plugins など) はそのまま残す。
-// macOS / Linux / Windows 共通: node common/claude/setup.js
+// このリポジトリの settings.json を ~/.claude/settings.json に反映し、statusLine を statusline.js に向ける。
+// 同じキーはリポジトリ側を優先し、リポジトリにないキー (hooks, permissions など) はそのまま残す。
+// リポジトリから消した項目は ~/.claude 側からは消えない。
+// macOS / Linux / Windows 共通: node tools/claude/setup.js
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -16,8 +17,17 @@ if (fs.existsSync(settingsFile)) {
   settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8').replace(/^﻿/, ''));
 }
 
+const managed = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings.json'), 'utf8'));
+for (const [key, value] of Object.entries(managed)) {
+  // オブジェクトは 1 段だけマージし、この PC だけのプラグインなどを残す
+  settings[key] = value && typeof value === 'object' && !Array.isArray(value)
+    ? { ...settings[key], ...value }
+    : value;
+}
+
 settings.statusLine = { type: 'command', command: `node "${script}"` };
 
 fs.mkdirSync(configDir, { recursive: true });
 fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2) + '\n');
+console.log(`🔗 Claude Code settings -> ${settingsFile}`);
 console.log(`🔗 Claude Code statusLine -> ${script}`);
