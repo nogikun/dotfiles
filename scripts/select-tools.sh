@@ -80,4 +80,7 @@ if [[ ${#selected[@]} -eq 0 ]]; then
 fi
 echo "▶ brew install ${selected[*]}"
 # 一覧で確定済みなので、Homebrew 自身の確認 (7.0 以降の既定) は出さない
-HOMEBREW_NO_ASK=1 brew install "${selected[@]}"
+if ! HOMEBREW_NO_ASK=1 brew install "${selected[@]}"; then
+  echo "❌ 入らなかったツールがあるため、設定を変えずに中断しました。もう一度実行すると、残りのツールから再開します。" >&2
+  exit 1
+fi
