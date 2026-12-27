@@ -11,6 +11,11 @@
 自身が利用する環境ファイルをこちらで管理する。  
 このリポジトリは、 `~` 直下に配置するようにしてください。
 
+> [!WARNING]
+> 個人用の設定です。alias やキー操作は作者の好みで、予告なく変わります。
+> そのまま使うより、fork するか、必要な部分だけを写して使うことをおすすめします。
+> 使う場合は、下の「変更されるもの」を先に確認してください。
+
 ## 📦 Included Configurations
 
 以下の設定ファイルが含まれています。
@@ -52,12 +57,8 @@ git clone https://github.com/nogikun/dotfiles.git ~/dotfiles
 
 ■ Linux / macOS 共通 (任意)
 
-ファイル検索やプレビュー、アイコン付きの `ls` に使う。apt の fzf は古いことがあるため、[Homebrew](https://brew.sh/) で入れる。
-Claude Code の設定には node も必要。
-
-```sh
-brew install fzf fd bat eza direnv node
-```
+fzf、fd、bat、eza、direnv、node、gitleaks は、次の `setup.sh` で入っていないものだけが一覧に出るので、番号で選んで入れられる。
+選択には [Homebrew](https://brew.sh/) が必要 (apt の fzf は古いことがあるため、Linux でも Homebrew を使う)。
 
 ■ Windows
 
@@ -78,8 +79,8 @@ git clone https://github.com/nogikun/dotfiles.git $HOME\dotfiles
 
 Windows Terminal の「設定 → 既定のプロファイル」は「PowerShell」(PowerShell 7) にする。「Windows PowerShell」には設定が反映されない。
 
-glow などの CLI ツールは `windows/winget.json` で管理し、clone した後にまとめてインストールする。
-追加するときは `PackageIdentifier` を1行足して再実行する (インストール済みのものは更新されない)。
+glow などの CLI ツールは `windows/winget.json` で管理する。次の `setup.ps1` で、入っていないものを番号で選んで入れられる。
+追加するときは `PackageIdentifier` を1行足す。選ばずにすべて入れる場合は次を実行する (インストール済みのものは更新されない)。
 
 ```powershell
 cd ~\dotfiles\windows
@@ -92,6 +93,16 @@ winget import -i .\winget.json --no-upgrade   # または task packages
 ### 2. Run setup.sh
 
 自身のOSに従って任意のシェルスクリプトを実行する。何度実行してもよい。
+
+入っていないツールがあると、最初に一覧が出る。番号で選び、確認に `y` と答えたものだけが入る。
+
+```
+📦 入っていないツール:
+  1) fzf       あいまい検索
+  2) bat       ファイルのプレビュー
+入れるものの番号 (例: 1 3 / a = すべて / Enter = 入れない): 1 2
+実行します: brew install fzf bat  よろしいですか? [y/N]: y
+```
 
 ■ Linuxの場合
 
@@ -134,11 +145,49 @@ oh-my-posh へ移植した `windows/ohmyposh/heapbytes-mac.omp.json` を使用�
 ╰─▶
 ```
 
-### Claude Code の設定
+#### 変更されるもの
 
-各 OS の setup スクリプトが `node tools/claude/setup.js` を実行し、
-`tools/claude/settings.json` (プラグインなど) を `~/.claude/settings.json` に反映し、
-`statusLine` を `tools/claude/statusline.js` に向けます (ほかのツールが設定した `statusLine` は残します)。node が必要です。
+| OS | 変更されるもの |
+| --- | --- |
+| macOS | `~/.zshrc`、`~/.oh-my-zsh/custom`、`~/.config/wezterm`、`~/.copilot` の `config.json` と `mcp-config.json` |
+| Linux | `~/.zshrc`、`~/.oh-my-zsh/custom` |
+| Windows | `$PROFILE` |
+
+どれもリポジトリ内のファイルへのリンクになるため、`git pull` やブランチの切り替えで中身も変わります。
+プロンプトにはローカル IP アドレスが表示されます。スクリーンショットや画面共有では注意してください。
+
+#### この PC だけの設定
+
+PATH や alias など、この PC だけで使うものは `~/.zshrc.local` に書きます。`.zshrc` から読み込まれ、リポジトリには入りません。
+ツールが `~/.zshrc` に追記した行はリポジトリの変更になるので、`~/.zshrc.local` に移してください。
+
+#### 元に戻す
+
+```sh
+# macOS
+cd ~/dotfiles/macos
+stow -D -t ~ zsh wezterm
+stow -D -d coding-agents -t ~/.copilot .copilot
+
+# Linux (WSL では wsl)
+cd ~/dotfiles/linux/ubuntu
+stow -D -t ~ zsh
+```
+
+リンクだけが外れます。その後、退避された `~/.zshrc.<日時>.bak` を `~/.zshrc` に戻します。
+Windows では `$PROFILE` を削除し、`$PROFILE.<日時>.bak` があれば戻します。
+
+### Claude Code の設定 (任意)
+
+setup スクリプトには含まれません。使う場合は、内容を確認してから実行します。node が必要です。
+
+```sh
+node tools/claude/setup.js
+```
+
+`tools/claude/settings.json` を `~/.claude/settings.json` に反映します。**他作者のプラグイン (`ponytail`、`yomiyasu` など) と、プッシュ通知が有効になります。**
+また、`statusLine` を `tools/claude/statusline.js` に向けます (ほかのツールが設定した `statusLine` は残します)。
+実行前の設定は `~/.claude/settings.json.bak` に残りますが、次の実行で上書きされます。
 
 同じ項目はリポジトリ側が優先され、リポジトリにない設定 (hooks や permissions など) はそのまま残ります。
 公開リポジトリのため、`.credentials.json` や API キーなどの秘密情報は `tools/claude/` に入れないでください。
@@ -148,12 +197,7 @@ dotfiles  main* +120 -34
 main | Opus 5.6 high | ctx ████░░░░░░ 42% | 5h 90% →18:30 | 7d 5% →1/2
 ```
 
-setup.js だけを単体で実行することもできます。statusline.js をリポジトリから直接参照しているため、
-dotfiles の置き場所を移動したときは再実行してください。
-
-```sh
-node tools/claude/setup.js
-```
+statusline.js をリポジトリから直接参照しているため、dotfiles の置き場所を移動したときは再実行してください。
 
 #### 今の作業とサブエージェントの表示 (`tools/claude/mods/agent-tree`)
 
@@ -197,3 +241,7 @@ node tools/claude/setup.js
 保存されるのは `setup.js` の `SHARED` にある項目だけです。既定のモデル、hooks、permissions、環境変数などは保存されません。
 自作のスキル (`nogikun` のプラグイン) は [nogikun/skills](https://github.com/nogikun/skills) で管理し、ここには保存しません。
 プラグインを使わなくするときは、削除ではなく無効化すると、その状態も共有されます。
+
+## 📄 License
+
+[MIT](LICENSE)。他作者のものは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を参照してください。
