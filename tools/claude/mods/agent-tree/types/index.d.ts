@@ -29,6 +29,8 @@ declare module 'claude-code' {
       /** statusline.js が出力した `main | ...` の行 */
       line: string
       isOpen: boolean
+      /** 会話を表示中のエージェントの ID。メインは `main` */
+      viewed: string
     }
   }
 }

@@ -23,6 +23,15 @@ type Ui = {
   press: (q: object) => Promise<unknown>
   unmount: () => Promise<void>
 }
+// 行ごとの文字列。行の先頭はボタンで、残りは Text
+const linesOf = async (ui: Ui) => {
+  const lines: string[] = []
+  for (const { type, text } of (await ui.findAll({})) as (Found & { type: string })[]) {
+    if (type === 'Button') lines.push(text)
+    else if (type === 'Text' && lines.length > 0 && text !== lines[lines.length - 1]) lines[lines.length - 1] += text
+  }
+  return lines
+}
 const cells = (s: string) => [...s].reduce((n, c) => n + (/[\u2e80-\uffdc]/.test(c) ? 2 : 1), 0)
 
 test('main opens and closes the rows, and every row has the same format', async ($, on) => {
@@ -72,16 +81,7 @@ test('main opens and closes the rows, and every row has the same format', async 
   expect(hidden['terminal:a']).toBe(true)
   expect((await main.find({ key: 'main' }))?.text).toMatch(/^▾ main +$/)
   expect(await main.find({ type: 'Text', text: /engine hint/ })).toBeDefined()
-  const at = async () => {
-    const button = (await main.find({ key: 'main' }))!.text
-    const texts = (await main.findAll({ type: 'Text' })).map(one => one.text)
-    const found = [button]
-    for (const one of texts.filter(text => text !== 'engine hint' && text !== button)) {
-      if (/^ *└ /.test(one)) found.push(one)
-      else found[found.length - 1] += one
-    }
-    return found
-  }
+  const at = () => linesOf(main)
   let lines = await at()
   expect(lines).toHaveLength(4)
   expect(lines[0]).toMatch(/^▾ main +\| Opus 5\.6 medium \| ctx ███████░░░ 68%  \| 5h 13% \| 7d 7% \| 考え中/)
@@ -102,9 +102,9 @@ test('main opens and closes the rows, and every row has the same format', async 
 
   await main.press({ key: 'main' })
   expect((await main.find({ key: 'main' }))?.text).toBe('▸ main (+3)')
-  expect(await main.find({ type: 'Text', text: /└/ })).toBeUndefined()
+  expect(await main.find({ type: 'Button', text: /└/ })).toBeUndefined()
   await main.press({ key: 'main' })
-  expect(await main.findAll({ type: 'Text', text: /└/ })).toHaveLength(3)
+  expect(await main.findAll({ type: 'Button', text: /└/ })).toHaveLength(3)
 
   for (const done of finish) done()
   expect(((await mine) as { result: unknown }).result).toBe('kept')
@@ -112,11 +112,11 @@ test('main opens and closes the rows, and every row has the same format', async 
 
   // 終わった子は 30 秒で消え、戻ってこない
   await clock.advance(26000)
-  expect(await main.find({ type: 'Text', text: /日本語の調査/ })).toBeDefined()
+  expect(await main.find({ type: 'Button', text: /日本語の調査/ })).toBeDefined()
   await clock.advance(5000)
-  expect(await main.find({ type: 'Text', text: /日本語の調査/ })).toBeUndefined()
+  expect(await main.find({ type: 'Button', text: /日本語の調査/ })).toBeUndefined()
   await clock.advance(5000)
-  expect(await main.findAll({ type: 'Text', text: /└/ })).toHaveLength(2)
+  expect(await main.findAll({ type: 'Button', text: /└/ })).toHaveLength(2)
 
   // 子がいなければ、開閉の印は出さない
   list = []
@@ -128,6 +128,63 @@ test('main opens and closes the rows, and every row has the same format', async 
   const other = await mount(hint(true, 'desktop'))
   expect(await other.find({ key: 'main' })).toBeUndefined()
   for (const ui of [top, main, a, desktop, other]) await ui.unmount()
+})
+
+test('a row opens its chat, and main goes back before it folds the rows', async ($, on) => {
+  const clock = mock.clock(on)
+  const views: unknown[] = []
+  const toasts: unknown[] = []
+  let answer: { deny?: string } = {}
+  on('agent.list', () => ({ value: [agent('a', 'running'), agent('b', 'running')] }) as never)
+  on('command.register', () => ({ value: { command: 'agent-tree' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.view', (_, e) => {
+    views.push(e.agentId)
+    return { value: answer } as never
+  })
+  on('ui.toast', (_, e) => {
+    toasts.push(JSON.stringify(e))
+    return { value: undefined } as never
+  })
+  const band = (view: object) => site('AbovePrompt', { view, isWorking: false, maxRows: 5, bodyRows: 5, scroll: { top: 0 } })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const top = (await $.ui.mount(status(LINE))) as unknown as Ui
+  await clock.advance(1000)
+  const main = (await $.ui.mount(hint())) as unknown as Ui
+
+  const colored = async () =>
+    ((await main.findAll({ type: 'Text' })) as (Found & { props: { color?: string } })[])
+      .filter(one => one.props.color === 'magenta')
+      .map(one => one.text.trim())
+  expect(await colored()).toEqual(['▾ main'])
+  await main.press({ key: 'agent:b' })
+  expect(views).toEqual(['b'])
+  expect(await colored()).toEqual(['└ Explore: task b'])
+  const inAgent = (await $.ui.mount(band({ agentId: 'b' }))) as unknown as Ui
+  await main.press({ key: 'main' })
+  expect(views).toEqual(['b', undefined])
+  expect(await colored()).toEqual(['▾ main'])
+  expect(await main.find({ key: 'agent:b' })).toBeDefined()
+  await inAgent.unmount()
+
+  const inMain = (await $.ui.mount(band({}))) as unknown as Ui
+  await main.press({ key: 'main' })
+  expect(views).toHaveLength(2)
+  expect(await main.find({ key: 'agent:b' })).toBeUndefined()
+  await main.press({ key: 'main' })
+
+  // 標準の操作で切り替えたときも、次の確認で色が追いつく
+  const switched = (await $.ui.mount(band({ agentId: 'a' }))) as unknown as Ui
+  await clock.advance(1000)
+  expect(await colored()).toEqual(['└ Explore: task a'])
+  await switched.unmount()
+
+  expect(toasts).toHaveLength(0)
+  answer = { deny: 'gone' }
+  await main.press({ key: 'agent:a' })
+  expect(toasts).toHaveLength(1)
+  expect(toasts[0]).toMatch(/gone/)
+  for (const ui of [inMain, main, top]) await ui.unmount()
 })
 
 test('long work scrolls right to left in a fixed width, cut under twice of it', async ($, on) => {
@@ -191,13 +248,7 @@ test('no width hides the work or overflows, and stale values go away', async ($,
     await clock.advance(1000)
     for (let width: number = from; width <= to; width += 1) {
       const ui = (await $.ui.mount({ ...(hint() as object), viewport: { columns: width, rows: 50 } } as never)) as unknown as Ui
-      const button = (await ui.find({ key: 'main' }))!.text
-      const lines = [button]
-      for (const { text } of await ui.findAll({ type: 'Text' })) {
-        if (text === button || text === 'engine hint') continue
-        if (/^ *└ /.test(text)) lines.push(text)
-        else lines[lines.length - 1] += text
-      }
+      const lines = await linesOf(ui)
       if (lines.length !== (isOpen ? 3 : 1)) throw new Error(`${width}: 行数 ${lines.length}`)
       for (const one of lines) {
         if (cells(one) > width - 4) throw new Error(`${width}: ${cells(one)} 桁 ${one}`)
