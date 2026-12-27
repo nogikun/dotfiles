@@ -1,6 +1,6 @@
 ---
 name: claude-settings
-description: この dotfiles で管理している Claude Code の設定 (モデル、プラグイン、テーマ、statusLine) を、この PC に適用する、この PC の変更を dotfiles に保存してほかの PC と共有する、statusLine の見た目を改善する。「Claude の設定を適用して」「設定を同期して」「この設定をほかの PC でも使いたい」「今の設定を保存して」「statusLine を変えて」と言われたときに使う。
+description: この dotfiles で管理している Claude Code の設定 (プラグイン、テーマ、statusLine) を、この PC に適用する、この PC の変更を dotfiles に保存してほかの PC と共有する、statusLine の見た目を改善する。「Claude の設定を適用して」「設定を同期して」「この設定をほかの PC でも使いたい」「今の設定を保存して」「statusLine を変えて」と言われたときに使う。
 ---
 
 # Claude Code の設定の同期
@@ -44,7 +44,7 @@ statusLine はこのリポジトリのファイルを直接参照するので、
 4. 差分を見せ、コミットと push はユーザーの了承を得てから行う。
 5. ほかの PC では「適用する」を行うように伝える。
 
-共有したい項目が保存されないときは、`setup.js` の `SHARED` に追加する。`env`、`hooks`、`permissions`、`autoMode` は、秘密情報や PC 固有の値を含みうるので追加しない。
+共有したい項目が保存されないときは、`setup.js` の `SHARED` に追加する。`env`、`hooks`、`permissions`、`autoMode` は、秘密情報や PC 固有の値を含みうるので追加しない。`model` は PC ごとに決め、`nogikun` のプラグインは nogikun/skills で管理するので、どちらも共有しない。
 
 プラグインの削除は同期されない。使うのをやめるときは、`enabledPlugins` の値を `false` にする。
 

@@ -19,7 +19,7 @@
 - **PowerShell**: oh-my-posh をベースとした設定 (Windows)
 - **WezTerm**: ターミナルエミュレータの設定
 - **Coding Agents**: AIコーディングエージェント用の設定
-- **Claude Code**: 共通設定 (モデル・プラグイン) と statusLine (macOS / Linux / Windows 共通、`tools/claude/`)
+- **Claude Code**: 共通設定 (プラグインなど) と statusLine (macOS / Linux / Windows 共通、`tools/claude/`)
 
 ## 🔒 Security checks
 
@@ -137,7 +137,7 @@ oh-my-posh へ移植した `windows/ohmyposh/heapbytes-mac.omp.json` を使用�
 ### Claude Code の設定
 
 各 OS の setup スクリプトが `node tools/claude/setup.js` を実行し、
-`tools/claude/settings.json` (モデル・プラグインなど) を `~/.claude/settings.json` に反映し、
+`tools/claude/settings.json` (プラグインなど) を `~/.claude/settings.json` に反映し、
 `statusLine` を `tools/claude/statusline.js` に向けます (ほかのツールが設定した `statusLine` は残します)。node が必要です。
 
 同じ項目はリポジトリ側が優先され、リポジトリにない設定 (hooks や permissions など) はそのまま残ります。
@@ -194,5 +194,6 @@ node tools/claude/setup.js
 このリポジトリで Claude Code を開いていれば、「Claude の設定を適用して」「今の設定を保存して」と頼むだけでも行えます
 (`.claude/skills/claude-settings`)。
 
-保存されるのは `setup.js` の `SHARED` にある項目だけです。hooks、permissions、環境変数などは保存されません。
+保存されるのは `setup.js` の `SHARED` にある項目だけです。既定のモデル、hooks、permissions、環境変数などは保存されません。
+自作のスキル (`nogikun` のプラグイン) は [nogikun/skills](https://github.com/nogikun/skills) で管理し、ここには保存しません。
 プラグインを使わなくするときは、削除ではなく無効化すると、その状態も共有されます。
