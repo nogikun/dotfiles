@@ -16,6 +16,9 @@ if [[ "${SHELL:-}" != *"zsh"* ]]; then
   exit 1
 fi
 
+# 足りないツールを一覧から選んで入れる。選ばなければ何も入れない
+bash "$(dirname "$0")/../scripts/select-tools.sh"
+
 if ! command -v stow > /dev/null 2>&1; then
   echo "⚠️ GNU Stow がインストールされていません。先にインストールしてください。"
   exit 1
@@ -48,32 +51,30 @@ if [[ -f ~/.zshrc && ! -L ~/.zshrc ]]; then
   echo "🗃️ 既存の .zshrc を退避しました: $backup"
 fi
 
-# example* は Oh My Zsh 本体にも同じファイルがあり、競合する
-stow --ignore='example\..*' -t ~ zsh
+# example* は Oh My Zsh 本体にも同じファイルがあり、競合する。.DS_Store は Finder が両方に作る
+stow --ignore='example\..*' --ignore='\.DS_Store' -t ~ zsh
 echo "🔗 zsh"
 # ------------------------------- #
 
 # WezTerm ----------------------- #
 # ないまま stow すると、~/.config 全体がリポジトリへのリンクになる
 mkdir -p ~/.config/wezterm
-stow -t ~ wezterm
+stow --ignore='\.DS_Store' -t ~ wezterm
 echo "🔗 WezTerm"
 # ------------------------------- #
 
 # coding-agents ----------------- #
 mkdir -p ~/.copilot
-stow -d coding-agents -t ~/.copilot .copilot
-echo "🔗 Copilot"
-# ------------------------------- #
-
-# Claude Code ------------------- #
-if command -v node > /dev/null 2>&1; then
-  node "$DOTFILES_DIR/tools/claude/setup.js"
+# 既存の設定があると競合する。残したまま、続きの設定に進む
+if stow --ignore='\.DS_Store' -d coding-agents -t ~/.copilot .copilot; then
+  echo "🔗 Copilot"
 else
-  echo "⚠️ node が見つからないため、Claude Code の設定をスキップしました。"
+  echo "⚠️ ~/.copilot に既存の設定があるため、Copilot の設定をスキップしました。"
 fi
 # ------------------------------- #
 
 echo "✅ Setup completed successfully!"
+echo "💡 Claude Code の共有設定も使う場合は、README で内容を確認してから実行してください:"
+echo "   node $DOTFILES_DIR/tools/claude/setup.js"
 
 exec "$SHELL"

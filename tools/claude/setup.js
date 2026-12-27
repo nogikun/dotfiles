@@ -8,9 +8,9 @@ const os = require('os');
 const path = require('path');
 
 // 公開リポジトリに保存してよい項目。env, hooks, permissions, autoMode などの
-// 秘密情報や PC 固有の値を含みうるものは入れない
+// 秘密情報や PC 固有の値を含みうるものと、PC ごとに変える model は入れない
 const SHARED = [
-  'model', 'modelSettings', 'agentPushNotifEnabled', 'enabledPlugins', 'extraKnownMarketplaces',
+  'modelSettings', 'agentPushNotifEnabled', 'enabledPlugins', 'extraKnownMarketplaces',
   'theme', 'tui', 'editorMode', 'viewMode', 'verbose', 'prefersReducedMotion',
   'spinnerVerbs', 'spinnerTipsEnabled', 'syntaxHighlightingDisabled', 'showTurnDuration', 'timeFormat',
 ];
@@ -50,6 +50,9 @@ if (args.some((arg) => arg !== '--save')) {
 
 if (args.includes('--save')) {
   const local = read(settingsFile);
+  // 自作のスキルは https://github.com/nogikun/skills で管理する
+  delete local.extraKnownMarketplaces?.nogikun;
+  for (const id of Object.keys(local.enabledPlugins || {})) if (id.endsWith('@nogikun')) delete local.enabledPlugins[id];
   const markets = Object.entries(local.extraKnownMarketplaces || {});
   local.extraKnownMarketplaces = Object.fromEntries(markets.filter(([, market]) => isPublicSource(market)));
   for (const [name, market] of markets) {
@@ -60,7 +63,10 @@ if (args.includes('--save')) {
   console.log('   git diff で、公開してよい内容か、古い値に戻った項目がないかを確認してからコミットしてください。');
 } else {
   const settings = merge(fs.existsSync(settingsFile) ? read(settingsFile) : {}, read(sharedFile));
-  settings.statusLine = { type: 'command', command: `node "${script}"` };
+  // ほかのツールが設定した statusLine は、連携が切れないように残す
+  const current = settings.statusLine?.command;
+  const keepStatusLine = Boolean(current) && !/[\\/]tools[\\/]claude[\\/]statusline\.js"?$/.test(current);
+  if (!keepStatusLine) settings.statusLine = { type: 'command', command: `node "${script}"` };
   // mods/ の各 mod を読み込ませる。ほかで追加されたフォルダーは残し、
   // 以前この処理が登録したもの (移動前の場所や、消した mod) は入れ直す
   const modsDir = path.join(__dirname, 'mods');
@@ -77,6 +83,7 @@ if (args.includes('--save')) {
   if (fs.existsSync(settingsFile)) fs.copyFileSync(settingsFile, `${settingsFile}.bak`);
   write(settingsFile, settings);
   console.log(`🔗 Claude Code settings -> ${settingsFile}`);
-  console.log(`🔗 Claude Code statusLine -> ${script}`);
+  if (keepStatusLine) console.warn(`⚠️ 既存の statusLine を残しました: ${current}\n   置き換えるには、${settingsFile} の statusLine を消して再実行してください。`);
+  else console.log(`🔗 Claude Code statusLine -> ${script}`);
   console.log(`🔗 Claude Code mods -> ${modsDir}`);
 }
