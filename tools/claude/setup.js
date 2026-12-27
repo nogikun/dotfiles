@@ -1,33 +1,82 @@
-// このリポジトリの settings.json を ~/.claude/settings.json に反映し、statusLine を statusline.js に向ける。
-// 同じキーはリポジトリ側を優先し、リポジトリにないキー (hooks, permissions など) はそのまま残す。
-// リポジトリから消した項目は ~/.claude 側からは消えない。
-// macOS / Linux / Windows 共通: node tools/claude/setup.js
+// Claude Code の設定を、このリポジトリと ~/.claude/settings.json の間で同期する。
+// macOS / Linux / Windows 共通:
+//   node tools/claude/setup.js          リポジトリ → この PC (statusLine と mods/ も設定する)
+//   node tools/claude/setup.js --save   この PC → リポジトリ (SHARED の項目だけ)
+// 同じ項目はコピー元を優先し、コピー元にない項目は残す。そのため、項目の削除は同期されない。
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+// 公開リポジトリに保存してよい項目。env, hooks, permissions, autoMode などの
+// 秘密情報や PC 固有の値を含みうるものは入れない
+const SHARED = [
+  'model', 'modelSettings', 'agentPushNotifEnabled', 'enabledPlugins', 'extraKnownMarketplaces',
+  'theme', 'tui', 'editorMode', 'viewMode', 'verbose', 'prefersReducedMotion',
+  'spinnerVerbs', 'spinnerTipsEnabled', 'syntaxHighlightingDisabled', 'showTurnDuration', 'timeFormat',
+];
+
 const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const settingsFile = path.join(configDir, 'settings.json');
+const sharedFile = path.join(__dirname, 'settings.json');
 // Windows でも bash / cmd どちらから実行されても通るよう、スラッシュ区切りの絶対パスにする
 const script = path.join(__dirname, 'statusline.js').replace(/\\/g, '/');
 
-let settings = {};
-if (fs.existsSync(settingsFile)) {
-  // 読めない JSON なら例外で止まり、settings.json は書き換えない
-  settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8').replace(/^﻿/, ''));
+// 読めない JSON なら例外で止まり、どちらのファイルも書き換えない
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+const write = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+
+// オブジェクトは 1 段だけマージし、片方にしかないプラグインなどを残す
+const merge = (to, from) => {
+  for (const key of SHARED) {
+    const value = from[key];
+    if (value === undefined) continue;
+    to[key] = value && typeof value === 'object' && !Array.isArray(value) ? { ...to[key], ...value } : value;
+  }
+  return to;
+};
+
+// 認証情報やこの PC のパスを含みうるマーケットプレイスは、公開リポジトリに保存しない
+const isPublicSource = ({ source: s } = {}) => {
+  if (!s || s.headers) return false;
+  if (s.source === 'github') return true;
+  return s.source === 'git' && /^https:\/\/[^/@?#]+\/[^@?#]*$/.test(s.url);
+};
+
+const args = process.argv.slice(2);
+if (args.some((arg) => arg !== '--save')) {
+  console.error('使い方: node tools/claude/setup.js [--save]');
+  process.exit(1);
 }
 
-const managed = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings.json'), 'utf8'));
-for (const [key, value] of Object.entries(managed)) {
-  // オブジェクトは 1 段だけマージし、この PC だけのプラグインなどを残す
-  settings[key] = value && typeof value === 'object' && !Array.isArray(value)
-    ? { ...settings[key], ...value }
-    : value;
+if (args.includes('--save')) {
+  const local = read(settingsFile);
+  const markets = Object.entries(local.extraKnownMarketplaces || {});
+  local.extraKnownMarketplaces = Object.fromEntries(markets.filter(([, market]) => isPublicSource(market)));
+  for (const [name, market] of markets) {
+    if (!isPublicSource(market)) console.warn(`⚠️ マーケットプレイス ${name} は公開できない可能性があるため、保存しません。`);
+  }
+  write(sharedFile, merge(read(sharedFile), local));
+  console.log(`💾 ${settingsFile} -> ${sharedFile}`);
+  console.log('   git diff で、公開してよい内容か、古い値に戻った項目がないかを確認してからコミットしてください。');
+} else {
+  const settings = merge(fs.existsSync(settingsFile) ? read(settingsFile) : {}, read(sharedFile));
+  settings.statusLine = { type: 'command', command: `node "${script}"` };
+  // mods/ の各 mod を読み込ませる。ほかで追加されたフォルダーは残し、
+  // 以前この処理が登録したもの (移動前の場所や、消した mod) は入れ直す
+  const modsDir = path.join(__dirname, 'mods');
+  const mods = (fs.existsSync(modsDir) ? fs.readdirSync(modsDir) : [])
+    .map((name) => path.join(modsDir, name))
+    .filter((dir) => fs.existsSync(path.join(dir, '.claude-plugin', 'plugin.json')));
+  const loaded = (settings.env?.CLAUDE_CODE_PLUGIN_DIRS || '').split(path.delimiter)
+    .filter((dir) => dir && !/[\\/]tools[\\/]claude[\\/]mods[\\/][^\\/]+[\\/]?$/.test(dir));
+  settings.env = {
+    ...settings.env,
+    CLAUDE_CODE_PLUGIN_DIRS: [...new Set([...loaded, ...mods])].join(path.delimiter),
+  };
+  fs.mkdirSync(configDir, { recursive: true });
+  if (fs.existsSync(settingsFile)) fs.copyFileSync(settingsFile, `${settingsFile}.bak`);
+  write(settingsFile, settings);
+  console.log(`🔗 Claude Code settings -> ${settingsFile}`);
+  console.log(`🔗 Claude Code statusLine -> ${script}`);
+  console.log(`🔗 Claude Code mods -> ${modsDir}`);
 }
-
-settings.statusLine = { type: 'command', command: `node "${script}"` };
-
-fs.mkdirSync(configDir, { recursive: true });
-fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2) + '\n');
-console.log(`🔗 Claude Code settings -> ${settingsFile}`);
-console.log(`🔗 Claude Code statusLine -> ${script}`);
