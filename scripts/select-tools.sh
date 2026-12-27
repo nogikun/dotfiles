@@ -21,39 +21,62 @@ for tool in "${TOOLS[@]}"; do
 done
 [[ ${#missing[@]} -gt 0 ]] || exit 0
 
-echo "📦 入っていないツール:"
-for i in "${!missing[@]}"; do
-  printf '  %d) %-9s %s\n' "$((i + 1))" "${missing[$i]%%:*}" "${missing[$i]#*:}"
-done
-
-if [[ ! -t 0 ]]; then
+if [[ ! -t 0 || ! -t 1 ]]; then
+  echo "📦 入っていないツール: ${missing[*]%%:*}"
   echo "   対話できない環境のため、何も入れずに進みます。"
   exit 0
 fi
 if ! command -v brew > /dev/null 2>&1; then
+  echo "📦 入っていないツール: ${missing[*]%%:*}"
   echo "   Homebrew (https://brew.sh/) がないため、ここでは入れられません。README を参照してください。"
   exit 0
 fi
 
-while true; do
-  read -r -p "入れるものの番号 (例: 1 3 / a = すべて / Enter = 入れない): " answer || answer=""
-  [[ -n "${answer// /}" ]] || { echo "   何も入れずに進みます。"; exit 0; }
-  if [[ "$answer" == a ]]; then answer="$(seq 1 ${#missing[@]})"; fi
+count=${#missing[@]}
+cursor=0
+checked=()
+for tool in "${missing[@]}"; do checked+=(1); done
 
-  selected=()
-  for n in ${answer//,/ }; do
-    if [[ ! "$n" =~ ^[1-9][0-9]?$ ]] || ((n > ${#missing[@]})); then
-      echo "   一覧にない番号です: $n"
-      continue 2
-    fi
-    selected+=("${missing[$((n - 1))]%%:*}")
+draw() {
+  local i mark pointer
+  for ((i = 0; i < count; i++)); do
+    mark=' '; pointer=' '
+    if ((checked[i])); then mark='x'; fi
+    if ((i == cursor)); then pointer='>'; fi
+    printf '\r\033[K%s [%s] %-9s %s\n' "$pointer" "$mark" "${missing[$i]%%:*}" "${missing[$i]#*:}"
   done
-  break
-done
+}
 
-read -r -p "実行します: brew install ${selected[*]}  よろしいですか? [y/N]: " answer || answer=""
-if [[ "$answer" != [Yy]* ]]; then
+echo "📦 入れるツールを選んでください (↑↓: 移動 / スペース: 選択・解除 / Enter: 確定)"
+trap 'printf "\033[?25h"' EXIT # 途中で終わってもカーソルを戻す
+printf '\033[?25l'
+draw
+while true; do
+  # 入力が途切れたときは、確定とみなさず止める
+  IFS= read -rsn1 key || exit 1
+  case "$key" in
+    '') break ;;
+    ' ') checked[cursor]=$((1 - checked[cursor])) ;;
+    $'\033')
+      IFS= read -rsn2 -t 1 key || key=''
+      case "$key" in
+        '[A' | OA) cursor=$(((cursor + count - 1) % count)) ;;
+        '[B' | OB) cursor=$(((cursor + 1) % count)) ;;
+      esac
+      ;;
+  esac
+  printf '\033[%dA' "$count"
+  draw
+done
+printf '\033[?25h'
+
+selected=()
+for ((i = 0; i < count; i++)); do
+  if ((checked[i])); then selected+=("${missing[$i]%%:*}"); fi
+done
+if [[ ${#selected[@]} -eq 0 ]]; then
   echo "   何も入れずに進みます。"
   exit 0
 fi
+echo "▶ brew install ${selected[*]}"
 brew install "${selected[@]}"

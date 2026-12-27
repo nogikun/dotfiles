@@ -57,7 +57,7 @@ git clone https://github.com/nogikun/dotfiles.git ~/dotfiles
 
 ■ Linux / macOS 共通 (任意)
 
-fzf、fd、bat、eza、direnv、node、gitleaks は、次の `setup.sh` で入っていないものだけが一覧に出るので、番号で選んで入れられる。
+fzf、fd、bat、eza、direnv、node、gitleaks は、次の `setup.sh` で入っていないものだけが一覧に出るので、選んで入れられる。
 選択には [Homebrew](https://brew.sh/) が必要 (apt の fzf は古いことがあるため、Linux でも Homebrew を使う)。
 
 ■ Windows
@@ -79,7 +79,7 @@ git clone https://github.com/nogikun/dotfiles.git $HOME\dotfiles
 
 Windows Terminal の「設定 → 既定のプロファイル」は「PowerShell」(PowerShell 7) にする。「Windows PowerShell」には設定が反映されない。
 
-glow などの CLI ツールは `windows/winget.json` で管理する。次の `setup.ps1` で、入っていないものを番号で選んで入れられる。
+glow などの CLI ツールは `windows/winget.json` で管理する。次の `setup.ps1` で、入っていないものを選んで入れられる。
 追加するときは `PackageIdentifier` を1行足す。選ばずにすべて入れる場合は次を実行する (インストール済みのものは更新されない)。
 
 ```powershell
@@ -94,14 +94,14 @@ winget import -i .\winget.json --no-upgrade   # または task packages
 
 自身のOSに従って任意のシェルスクリプトを実行する。何度実行してもよい。
 
-入っていないツールがあると、最初に一覧が出る。番号で選び、確認に `y` と答えたものだけが入る。
+入っていないツールがあると、最初に一覧が出る。すべて選ばれた状態なので、要らないものを外して Enter で確定する。
+↑↓ で移動し、スペースで選択と解除を切り替える。**そのまま Enter を押すと、すべて入る。**
 
 ```
-📦 入っていないツール:
-  1) fzf       あいまい検索
-  2) bat       ファイルのプレビュー
-入れるものの番号 (例: 1 3 / a = すべて / Enter = 入れない): 1 2
-実行します: brew install fzf bat  よろしいですか? [y/N]: y
+📦 入れるツールを選んでください (↑↓: 移動 / スペース: 選択・解除 / Enter: 確定)
+> [x] fzf       あいまい検索
+  [ ] bat       ファイルのプレビュー
+  [x] eza       アイコン付きの ls
 ```
 
 ■ Linuxの場合
