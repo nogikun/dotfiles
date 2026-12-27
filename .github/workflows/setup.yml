@@ -89,7 +89,8 @@ jobs:
           Write-Host '::notice::winget がないため、入れます'
           Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
           Repair-WinGetPackageManager -AllUsers -Latest
-          "$env:LOCALAPPDATA\Microsoft\WindowsApps" >> $env:GITHUB_PATH
+          # GITHUB_PATH は先頭に足すので、python がストアの案内用のものに隠れる。末尾に足す
+          "PATH=$env:PATH;$env:LOCALAPPDATA\Microsoft\WindowsApps" >> $env:GITHUB_ENV
       - name: セットアップを実行し、選んだツールを実際に入れる
         run: python scripts/select_tools_test.py real
       - name: もう一度実行できる
@@ -111,6 +112,8 @@ jobs:
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
           $env:POSH_LOCAL_IP = '192.0.2.10'
+          node -e "for (let i = 0; i < 4; i++) { const t = Date.now(); const r = require('child_process').spawnSync('oh-my-posh', ['print', 'primary', '--config', 'windows/ohmyposh/heapbytes-mac.omp.json', '--shell', 'uni', '--escape=false'], { encoding: 'utf8' }); console.log(Date.now() - t, 'ms', r.status, r.error && r.error.code, r.stderr, JSON.stringify(r.stdout)) }"
+          (Get-Command oh-my-posh).Source
           $out = '{}' | node tools/claude/statusline.js | Out-String
           $out
           if ($out -notmatch '192\.0\.2\.10' -or $out -match '╭') { throw 'プロンプトが出ていません' }
