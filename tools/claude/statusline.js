@@ -3,9 +3,10 @@
 //   main | モデル名 effort | ctx バー 使用率 | 5h 使用率 →回復時刻 | 7d 使用率 →回復日
 // 使用率は 0% = 緑 → 50% = 黄 → 100% = 赤 で色付けする。
 // プロンプトは、macOS / Linux では Oh My Zsh、Windows では oh-my-posh のテーマから作る。
-// どちらも使えないときは、フォルダーとブランチだけを出す。
+// 取得できないときは、パスとブランチを [~/dotfiles] (main) の形で出す (Nerd Font がない環境も考え、アイコンは付けない)。
 // 端末の幅が 80 桁未満のときは、バーと回復時刻を省く。
 const { spawnSync } = require('child_process');
+const os = require('os');
 const path = require('path');
 
 const paint = (code, s) => `\x1b[${code}m${s}\x1b[0m`;
@@ -50,6 +51,12 @@ const promptLine = (cwd) => {
   return line.replace(/[╭┌][─╴]*/, '').trim();
 };
 
+const shortPath = (dir) => {
+  const rest = path.relative(os.homedir(), dir);
+  if (rest === '') return '~';
+  return rest.startsWith('..') || path.isAbsolute(rest) ? dir : `~${path.sep}${rest}`;
+};
+
 // ブランチ名と変更の有無。git がない・リポジトリ外・時間切れなら空にする
 const gitInfo = (cwd) => {
   const lines = run('git', ['--no-optional-locks', 'status', '--porcelain=v2', '--branch'], cwd).trim().split('\n');
@@ -74,7 +81,7 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
 
   const git = gitInfo(cwd);
   const where = [
-    promptLine(cwd) || [paint(34, path.basename(cwd) || cwd), git.branch && paint(35, git.branch)].filter(Boolean).join(' '),
+    promptLine(cwd) || `[${paint(34, shortPath(cwd))}]${git.branch && ` (${paint(35, git.branch)})`}`,
     git.dirty && paint(33, '*'),
     added || removed ? ` ${paint(32, `+${added}`)} ${paint(31, `-${removed}`)}` : '',
   ];
