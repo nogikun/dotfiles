@@ -2,8 +2,10 @@ name: setup
 
 # まっさらな環境で README の手順どおりに動くかを確かめる
 on:
+  push:
+    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'windows/**', 'scripts/**', 'tools/claude/**']
   pull_request:
-    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'tools/claude/**']
+    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'windows/**', 'scripts/**', 'tools/claude/**']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +20,7 @@ jobs:
           - { os: ubuntu-24.04, dir: linux }
           - { os: macos-latest, dir: macos }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +35,8 @@ jobs:
           ./setup.sh < /dev/null
           ./setup.sh < /dev/null
         working-directory: ${{ matrix.dir }}
+      - name: Claude Code の設定も続けて2回適用できる
+        run: node tools/claude/setup.js && node tools/claude/setup.js
       - name: リンクと zsh の起動を確かめる
         run: |
           test -L ~/.zshrc
@@ -47,5 +51,70 @@ jobs:
           zsh -ic 'echo "theme=$ZSH_THEME"' < /dev/null > out.txt 2> err.txt
           cat out.txt err.txt
           grep -q 'theme=heapbytes' out.txt
+          zsh -ic 'exit $((! ${+_comps[supervisorctl]}))' < /dev/null # zsh-completions の補完が使える
           # docker がないときの1行は Oh My Zsh の docker プラグインが出す
           if grep -hiE 'not found|no such file|parse error' out.txt err.txt | grep -v 'command not found: docker'; then exit 1; fi
+      - name: ステータスラインに、この PC のプロンプトが出る
+        run: |
+          echo '{}' | node tools/claude/statusline.js | tee line.txt
+          head -1 line.txt | grep -q '\[.*\] \[.*\]'
+      - name: ツール選択のキー操作
+        run: python3 scripts/select_tools_test.py
+      - name: 選んだツールを実際に入れる
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          python3 scripts/select_tools_test.py real
+          for tool in stow fzf fd bat eza direnv node gitleaks; do command -v "$tool"; done
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025] # Windows 11 は ARM 版だけが用意されている
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: 'python -m pip install --only-binary=:all: pywinpty==3.1.2'
+      - name: ツール選択のキー操作
+        run: python scripts/select_tools_test.py
+      - name: winget がなければ入れる
+        # ふつうの Windows 11 には最初から入っているが、CI の ARM 版の環境にはないことがある
+        run: |
+          if (Get-Command winget -ErrorAction SilentlyContinue) { winget --version; exit 0 }
+          Write-Host '::notice::winget がないため、入れます'
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          Repair-WinGetPackageManager -AllUsers -Latest
+          # GITHUB_PATH は先頭に足すので、python がストアの案内用のものに隠れる。末尾に足す
+          "PATH=$env:PATH;$env:LOCALAPPDATA\Microsoft\WindowsApps" >> $env:GITHUB_ENV
+      - name: セットアップを実行し、選んだツールを実際に入れる
+        run: python scripts/select_tools_test.py real
+      - name: もう一度実行できる
+        run: '"" | pwsh -NoProfile -File windows/setup.ps1'
+      - name: プロファイルとツールを確かめる
+        run: |
+          # winget が PATH に足した場所を、このプロセスにも反映する
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
+          foreach ($tool in 'oh-my-posh', 'rg', 'glow', 'gitleaks', 'task', 'gh', 'git') { (Get-Command $tool -ErrorAction Stop).Source }
+          $out = pwsh -NoLogo -Command 'prompt; if ($Error.Count) { $Error; exit 1 }' 2>&1 | Out-String
+          $out
+          if ($LASTEXITCODE -ne 0 -or $out -notmatch '╭─') { throw 'プロファイルの読み込みに失敗しました' }
+      - name: Claude Code の設定も続けて2回適用できる
+        run: |
+          node tools/claude/setup.js && node tools/claude/setup.js
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: ステータスラインに、この PC のプロンプトが出る
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
+          $env:POSH_LOCAL_IP = '192.0.2.10'
+          $out = '{}' | node tools/claude/statusline.js | Out-String
+          $out
+          # Server 2025 の環境は oh-my-posh の起動に約3秒かかり、1秒で打ち切って代わりの表示になる
+          $fallback = '${{ matrix.os }}' -eq 'windows-2025' -and $out -match '\[\S*dotfiles\S*\] \(.+\)'
+          if ($out -match '╭' -or -not ($out -match '192\.0\.2\.10' -or $fallback)) { throw 'プロンプトが出ていません' }

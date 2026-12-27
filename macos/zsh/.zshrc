@@ -75,8 +75,10 @@ ZSH_THEME="heapbytes-mac"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(virtualenv git docker brew github pyenv pip python celery macos zsh-completions zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(virtualenv git docker brew gh pyenv pip python celery macos zsh-completions zsh-autosuggestions zsh-syntax-highlighting)
 
+# プラグインとして読み込むだけでは、補完の初期化 (compinit) に間に合わない
+fpath+=("$ZSH/custom/plugins/zsh-completions/src")
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -128,7 +130,6 @@ add-zsh-hook -Uz precmd rehash_precmd
 alias zshconfig="geany ~/.zshrc"
 alias ohmyzsh="thunar ~/.oh-my-zsh"
 
-# exa --icons
 # ls
 if command -v eza > /dev/null; then
   alias ls='eza --icons'
@@ -145,7 +146,6 @@ alias gcl='git clone --depth 1'
 alias gi='git init'
 alias ga='git add'
 alias gc='git commit -m'
-alias gp='git push origin master'
 
 #my
 
@@ -166,16 +166,10 @@ precmd(){
 eval "$(fzf --zsh 2> /dev/null)" # 0.48 以降
 
 # --- setup fzf theme ---
-fg="#CBE0F0"
-bg="#011628"
-bg_highlight="#143652"
-purple="#B388FF"
-blue="#06BCE4"
-cyan="#2CF9ED"
+export FZF_DEFAULT_OPTS="--color=fg:#CBE0F0,bg:#011628,hl:#B388FF,fg+:#CBE0F0,bg+:#143652,hl+:#B388FF,info:#06BCE4,prompt:#2CF9ED,pointer:#2CF9ED,marker:#2CF9ED,spinner:#2CF9ED,header:#2CF9ED"
 
-export FZF_DEFAULT_OPTS="--color=fg:${fg},bg:${bg},hl:${purple},fg+:${fg},bg+:${bg_highlight},hl+:${purple},info:${blue},prompt:${cyan},pointer:${cyan},marker:${cyan},spinner:${cyan},header:${cyan}"
-
-# -- Use fd instead of fzf --
+# -- Use fd instead of find --
+if command -v fd > /dev/null; then
 
 export FZF_DEFAULT_COMMAND="fd --hidden --strip-cwd-prefix --exclude .git"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
@@ -193,7 +187,11 @@ _fzf_compgen_dir() {
   fd --type=d --hidden --exclude .git . "$1"
 }
 
+fi
+
 [ -f ~/.oh-my-zsh/custom/fzf-git/fzf-git.sh ] && source ~/.oh-my-zsh/custom/fzf-git/fzf-git.sh
+
+if command -v bat > /dev/null && command -v eza > /dev/null; then
 
 show_file_or_dir_preview="if [ -d {} ]; then eza --tree --color=always {} | head -200; else bat -n --color=always --line-range :500 {}; fi"
 
@@ -215,9 +213,11 @@ _fzf_comprun() {
   esac
 }
 
+fi
+
 # ----- Bat (better cat) -----
 
-export BAT_THEME=tokyonight_night
+[ -f ~/.config/bat/themes/tokyonight_night.tmTheme ] && export BAT_THEME=tokyonight_night
 
 # ---- Eza (better ls) -----
 
@@ -241,39 +241,22 @@ function select-git-switch() {
 }
 zle -N select-git-switch
 bindkey "^g" select-git-switch # 「control + G」で実行
-[ -f "$HOME/.rye/env" ] && source "$HOME/.rye/env"
-export PATH=~/.npm-global/bin:$PATH
-
-export PATH=$PATH:$HOME/Library/Android/sdk/platform-tools
-export PATH="$HOME/.npm-global/bin:$PATH"
-
-
-[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
-
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:$HOME/.lmstudio/bin"
-# End of LM Studio CLI section
-
-# The following lines have been added by Docker Desktop to enable Docker CLI completions.
-fpath=($HOME/.docker/completions $fpath)
-autoload -Uz compinit
-compinit
-# End of Docker CLI completions
-
 # -- direnv --
 eval "$(direnv hook zsh 2> /dev/null)"
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:$HOME/.lmstudio/bin"
-# End of LM Studio CLI section
-
 # sssh: Scan SSH（LAN内のSSHサーバーを調べる）
+# 自分が管理するネットワークだけで使う。対象は ~/.zshrc.local で SSSH_SUBNETS=("10.0.0.0/24") のように変えられる
 function sssh() {
+  if ! command -v nmap > /dev/null || ! command -v fzf > /dev/null; then
+    echo "nmap と fzf が必要です: brew install nmap fzf"
+    return 1
+  fi
+
   local host username scan_file
   local common_users=("root" "admin" "ubuntu" "$USER" "pi")
-  local subnets=("192.168.1.0/24" "192.168.10.0/24")
+  local subnets=("${SSSH_SUBNETS[@]:-192.168.1.0/24}")
 
-  scan_file="/tmp/nmap_scan_$$"
+  scan_file="$(mktemp)" || return
 
   # スキャン完了を待つ
   echo "スキャン中..."
@@ -308,36 +291,13 @@ function sssh() {
   rm -f "$scan_file"
 }
 
-# Added by Antigravity
-export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
-
-# Added by Antigravity
-export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
-
-[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
-
-# Go binaries
-export PATH="$HOME/go/bin:$PATH"
-
-alias claude="$HOME/.local/bin/claude"
-
-# Homebrew Ruby (システムRubyより優先)
-export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"
-
-# Added by Antigravity IDE
-export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
-
-# Added by Antigravity IDE
-export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
-
-# Added by Antigravity IDE
-export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
-
-# --- nvm を最後に有効化して /usr/local/bin の古い node より優先させる ---
-# （.zprofile が nvm 読み込み後に /usr/local/bin を PATH 先頭へ再追加するため、ここで上書き）
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-nvm use default >/dev/null 2>&1
-
-# Hermes Agent — ensure ~/.local/bin is on PATH
 export PATH="$HOME/.local/bin:$PATH"
+
+# この PC だけの設定 (リポジトリには入れない)
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
+
+# --- nvm を最後に有効化して他の node より優先させる ---
+# PATH を書き換える他の設定より後に置く。~/.local/bin や .zprofile の /usr/local/bin にも
+# node がありうるため、先に置くと nvm で選んだバージョンが使われない。
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && nvm use default > /dev/null 2>&1

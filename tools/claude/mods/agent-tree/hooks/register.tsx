@@ -8,6 +8,7 @@ const doing = atom({ plugin: 'agent-tree', key: 'doing' } as const, {})
 const clock = atom({ plugin: 'agent-tree', key: 'now' } as const, 0)
 const mainLine = atom({ plugin: 'agent-tree', key: 'line' } as const, '')
 const isOpen = atom({ plugin: 'agent-tree', key: 'isOpen' } as const, true)
+const viewed = atom({ plugin: 'agent-tree', key: 'viewed' } as const, 'main')
 
 const MAIN = 'main'
 const POLL_MS = 1000
@@ -17,6 +18,8 @@ const MAX_ROWS = 8
 const KEEP_DONE_MS = 30_000
 // statusline.js の列の区切り
 const SEPARATOR = '\x1b[2m | \x1b[0m'
+// 表示中の会話の名前
+const OPENED = { color: 'magenta', bold: true } as const
 const ACTIVE = ['pending', 'running', 'waiting']
 const WORD: Record<string, string> = { idle: '休止中', completed: '完了', failed: '失敗', killed: '停止' }
 
@@ -119,6 +122,8 @@ const inTree = (list: readonly Row[]) => {
 export const register: Register = on => {
   // 描画中は $.state に書けないので、いったんここに置いて定期処理で移す
   let seenLine: string | undefined
+  // 会話を表示中のサブエージェント。メインの会話なら undefined
+  let viewing: string | undefined
 
   on('session.start', async ($, e, next) => {
     // 再読み込みをまたいだ呼び出しは終わりを受け取れないので、残さない
@@ -136,6 +141,8 @@ export const register: Register = on => {
       try {
         const line = seenLine
         if (line !== undefined && line !== (await read($, mainLine))) await update($, mainLine, () => line)
+        const view = viewing ?? MAIN
+        if (view !== (await read($, viewed))) await update($, viewed, () => view)
         const now = await $.clock.now()
         const before = await read($, rows)
         const after = (await $.agent.list()).filter(agent => agent.hasRow).map((agent): Row => {
@@ -213,15 +220,28 @@ export const register: Register = on => {
     return next({ ...e, props: { ...e.props, text: lines.filter(line => !isMainLine(line)).join('\n') } })
   })
 
+  // PromptHint は表示中の会話を受け取れないので、ここで控える
+  on('ui.render', { component: 'AbovePrompt' }, ($, e, next) => {
+    if (e.surface === 'terminal') viewing = e.props.view.agentId
+    return next(e)
+  })
+
   on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
     const line = await read($, mainLine)
     if (e.surface !== 'terminal' || line === '') return next(e)
 
     const { Box, Button, Text } = $.ui.resolve(e)
+    const show = async (agentId?: string) => {
+      const { deny } = await $.ui.view(agentId === undefined ? {} : { agentId })
+      if (deny !== undefined) return $.ui.toast(`会話を開けません: ${deny}`)
+      viewing = agentId
+      await update($, viewed, () => agentId ?? MAIN)
+    }
     const list = (await read($, rows)).filter(row => !row.isGone)
     const open = (await read($, isOpen)) && list.length > 0
     const running = await read($, doing)
     const now = await read($, clock)
+    const current = await read($, viewed)
     const shown = open ? inTree(list).slice(0, MAX_ROWS) : []
 
     const label = list.length === 0 ? MAIN : open ? `▾ ${MAIN}` : `▸ ${MAIN} (+${list.length})`
@@ -262,8 +282,8 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {await next(e)}
         <Box>
-          <Button key="main" plain onPress={() => update($, isOpen, value => !value)}>
-            {pad(label, nameWidth)}
+          <Button key="main" plain onPress={() => (viewing === undefined ? update($, isOpen, value => !value) : show())}>
+            <Text {...(list.length > 0 && current === MAIN ? OPENED : {})}>{pad(label, nameWidth)}</Text>
           </Button>
           {bar}
           {cell(model, modelWidth)}
@@ -282,7 +302,11 @@ export const register: Register = on => {
             : `${WORD[row.status] ?? row.status}${row.doneAt === undefined ? '' : ` ${time(row.seconds)}`}`
           return (
             <Box>
-              <Text>{pad(fit(`${'  '.repeat(depth)}└ ${row.name}`, nameWidth), nameWidth)}</Text>
+              <Button key={`agent:${row.id}`} plain onPress={() => show(row.id)}>
+                <Text {...(current === row.id ? OPENED : {})}>
+                  {pad(fit(`${'  '.repeat(depth)}└ ${row.name}`, nameWidth), nameWidth)}
+                </Text>
+              </Button>
               {bar}
               <Text>{row.model}</Text>
               <Text dimColor>{pad(row.effort && ` ${row.effort}`, modelWidth - columns(row.model))}</Text>

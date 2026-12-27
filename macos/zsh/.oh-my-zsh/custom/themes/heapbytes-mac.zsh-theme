@@ -18,7 +18,7 @@ get_git_branch() {
   local branch_name
   branch_name=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
   if [[ -n "$branch_name" ]]; then
-    echo "(%F{magenta}%{$fg[blue]%} %{$fg[blue]%}${branch_name}%{$reset_color%})"
+    echo "(%F{magenta} ${branch_name}%{$reset_color%})"
   fi
 }
 

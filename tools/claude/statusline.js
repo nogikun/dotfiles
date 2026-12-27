@@ -1,9 +1,12 @@
 // Claude Code の statusLine。stdin で受け取った JSON から 2 行を出力する。
-//   フォルダー名  ブランチ名* +追加行 -削除行      (* は未コミットの変更あり)
+//   この PC のプロンプトの1行目 *  +追加行 -削除行      (* は未コミットの変更あり)
 //   main | モデル名 effort | ctx バー 使用率 | 5h 使用率 →回復時刻 | 7d 使用率 →回復日
 // 使用率は 0% = 緑 → 50% = 黄 → 100% = 赤 で色付けする。
+// プロンプトは、macOS / Linux では Oh My Zsh、Windows では oh-my-posh のテーマから作る。
+// 取得できないときは、パスとブランチを [~/dotfiles] (main) の形で出す (Nerd Font がない環境も考え、アイコンは付けない)。
 // 端末の幅が 80 桁未満のときは、バーと回復時刻を省く。
 const { spawnSync } = require('child_process');
+const os = require('os');
 const path = require('path');
 
 const paint = (code, s) => `\x1b[${code}m${s}\x1b[0m`;
@@ -33,17 +36,36 @@ const resetAt = (sec) => {
   return ' ' + dim('→' + text);
 };
 
+const run = (cmd, args, cwd) => {
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 1000, windowsHide: true });
+  return r.status === 0 ? r.stdout : '';
+};
+
+// プロンプトの最初の行から、次の行につなぐ罫線を除いたもの
+const promptLine = (cwd) => {
+  const theme = process.env.POSH_THEME || path.join(__dirname, '../../windows/ohmyposh/heapbytes-mac.omp.json');
+  const out = process.platform === 'win32'
+    ? run('oh-my-posh', ['print', 'primary', '--config', theme, '--shell', 'uni', '--pwd', cwd, '--escape=false'], cwd)
+    : run('zsh', ['-f', path.join(__dirname, 'prompt.zsh')], cwd);
+  const line = out.split(/\r?\n/).find((l) => l.replace(/\x1b\[[0-9;]*m/g, '').trim()) || '';
+  return line.replace(/[╭┌][─╴]*/, '').trim();
+};
+
+const shortPath = (dir) => {
+  const rest = path.relative(os.homedir(), dir);
+  if (rest === '') return '~';
+  return rest.startsWith('..') || path.isAbsolute(rest) ? dir : `~${path.sep}${rest}`;
+};
+
 // ブランチ名と変更の有無。git がない・リポジトリ外・時間切れなら空にする
 const gitInfo = (cwd) => {
-  const r = spawnSync('git', ['--no-optional-locks', 'status', '--porcelain=v2', '--branch'], {
-    cwd, encoding: 'utf8', timeout: 1000, windowsHide: true,
-  });
-  if (r.status !== 0) return '';
-  const lines = r.stdout.trim().split('\n');
+  const lines = run('git', ['--no-optional-locks', 'status', '--porcelain=v2', '--branch'], cwd).trim().split('\n');
   const header = (key) => lines.find((l) => l.startsWith(`# branch.${key} `))?.split(' ')[2] || '';
   const head = header('head');
-  const name = head === '(detached)' ? header('oid').slice(0, 7) : head;
-  return paint(35, name) + (lines.some((l) => !l.startsWith('#')) ? paint(33, '*') : '');
+  return {
+    branch: head === '(detached)' ? header('oid').slice(0, 7) : head,
+    dirty: lines.some((l) => l && !l.startsWith('#')),
+  };
 };
 
 let input = '';
@@ -57,10 +79,11 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
 
   const limit = (label, w) => `${label} ${pct(w?.used_percentage)}${wide ? resetAt(w?.resets_at) : ''}`;
 
+  const git = gitInfo(cwd);
   const where = [
-    paint(36, path.basename(cwd) || cwd),
-    gitInfo(cwd),
-    added || removed ? `${paint(32, `+${added}`)} ${paint(31, `-${removed}`)}` : '',
+    promptLine(cwd) || `[${paint(34, shortPath(cwd))}]${git.branch && ` (${paint(35, git.branch)})`}`,
+    git.dirty && paint(33, '*'),
+    added || removed ? ` ${paint(32, `+${added}`)} ${paint(31, `-${removed}`)}` : '',
   ];
   // 先頭の main は、mods/agent-tree がこの行を見つけて開閉できるようにするための目印でもある
   const usage = [
@@ -72,6 +95,6 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
     limit('7d', j.rate_limits?.seven_day),
   ];
 
-  console.log(where.filter(Boolean).join('  '));
+  console.log(where.filter(Boolean).join(' '));
   console.log(usage.filter(Boolean).join(dim(' | ')));
 });
