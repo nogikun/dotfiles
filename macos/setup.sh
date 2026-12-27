@@ -16,6 +16,9 @@ if [[ "${SHELL:-}" != *"zsh"* ]]; then
   exit 1
 fi
 
+# 足りないツールを一覧から選んで入れる。選ばなければ何も入れない
+bash "$(dirname "$0")/../scripts/select-tools.sh"
+
 if ! command -v stow > /dev/null 2>&1; then
   echo "⚠️ GNU Stow がインストールされていません。先にインストールしてください。"
   exit 1
@@ -70,14 +73,8 @@ else
 fi
 # ------------------------------- #
 
-# Claude Code ------------------- #
-if command -v node > /dev/null 2>&1; then
-  node "$DOTFILES_DIR/tools/claude/setup.js"
-else
-  echo "⚠️ node が見つからないため、Claude Code の設定をスキップしました。"
-fi
-# ------------------------------- #
-
 echo "✅ Setup completed successfully!"
+echo "💡 Claude Code の共有設定も使う場合は、README で内容を確認してから実行してください:"
+echo "   node $DOTFILES_DIR/tools/claude/setup.js"
 
 exec "$SHELL"

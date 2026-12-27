@@ -3,7 +3,7 @@ name: setup
 # まっさらな環境で README の手順どおりに動くかを確かめる
 on:
   pull_request:
-    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'tools/claude/**']
+    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'scripts/**', 'tools/claude/**']
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,8 @@ jobs:
           ./setup.sh < /dev/null
           ./setup.sh < /dev/null
         working-directory: ${{ matrix.dir }}
+      - name: Claude Code の設定も続けて2回適用できる
+        run: node tools/claude/setup.js && node tools/claude/setup.js
       - name: リンクと zsh の起動を確かめる
         run: |
           test -L ~/.zshrc

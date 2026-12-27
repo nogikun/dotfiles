@@ -54,6 +54,11 @@ if (-not (Get-Command oh-my-posh -ErrorAction SilentlyContinue)) {
   if (Test-Path -LiteralPath $poshBin) { $env:PATH = "$poshBin;$env:PATH" }
 }
 
+# winget.json のうち、入っていないものを一覧から選んで入れる。選ばなければ何も入れない
+if (-not $InstallDeps -and -not [Console]::IsInputRedirected) {
+  & (Join-Path $PSScriptRoot 'select-tools.ps1')
+}
+
 # =============================== #
 #          Symlink Setup          #
 # ------------------------------- #
@@ -101,17 +106,8 @@ try {
   Write-Host '   (開発者モードを有効にすると次回からリンクになります)'
 }
 
-# Claude Code statusLine (macOS / Linux と共通の node スクリプト)
-if (Get-Command node -ErrorAction SilentlyContinue) {
-  node (Join-Path $DotfilesDir 'tools/claude/setup.js')
-  if ($LASTEXITCODE -ne 0) {
-    Write-Host '❌️ Claude Code の設定に失敗しました。' -ForegroundColor Red
-    exit 1
-  }
-} else {
-  Write-Host '⚠️ node が見つからないため、Claude Code の statusLine 設定をスキップしました。' -ForegroundColor Yellow
-}
-
 Write-Host ''
 Write-Host '💡 プロンプトの記号を正しく表示するには、ターミナルのフォントに Nerd Font を設定してください。'
 Write-Host '✅ Setup completed successfully!' -ForegroundColor Green
+Write-Host '💡 Claude Code の共有設定も使う場合は、README で内容を確認してから実行してください:'
+Write-Host "   node `"$(Join-Path $DotfilesDir 'tools/claude/setup.js')`""
