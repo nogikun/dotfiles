@@ -48,6 +48,14 @@ winget install Microsoft.PowerShell -s winget
 winget install JanDeDobbeleer.OhMyPosh -s winget
 ```
 
+glow などの CLI ツールは `windows/winget.json` で管理し、まとめてインストールする。
+追加するときは `PackageIdentifier` を1行足して再実行する (インストール済みのものは更新されない)。
+
+```powershell
+cd windows
+winget import -i .\winget.json --no-upgrade   # または task packages
+```
+
 あわせて、プロンプトのアイコンを表示するために [Nerd Font](https://www.nerdfonts.com/) をインストールし、
 ターミナル (Windows Terminal など) のフォントに設定してください。
 
