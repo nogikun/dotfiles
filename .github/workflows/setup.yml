@@ -51,6 +51,8 @@ jobs:
           zsh -ic 'echo "theme=$ZSH_THEME"' < /dev/null > out.txt 2> err.txt
           cat out.txt err.txt
           grep -q 'theme=heapbytes' out.txt
+          # zsh-completions の補完が使える (Linux の .zshrc は、まだ対応していない)
+          if [ "$RUNNER_OS" = macOS ]; then zsh -ic 'exit $((! ${+_comps[supervisorctl]}))' < /dev/null; fi
           # docker がないときの1行は Oh My Zsh の docker プラグインが出す
           if grep -hiE 'not found|no such file|parse error' out.txt err.txt | grep -v 'command not found: docker'; then exit 1; fi
       - name: ステータスラインに、この PC のプロンプトが出る
