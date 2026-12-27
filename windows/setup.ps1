@@ -104,6 +104,10 @@ try {
 # Claude Code statusLine (macOS / Linux と共通の node スクリプト)
 if (Get-Command node -ErrorAction SilentlyContinue) {
   node (Join-Path $DotfilesDir 'tools/claude/setup.js')
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host '❌️ Claude Code の設定に失敗しました。' -ForegroundColor Red
+    exit 1
+  }
 } else {
   Write-Host '⚠️ node が見つからないため、Claude Code の statusLine 設定をスキップしました。' -ForegroundColor Yellow
 }
