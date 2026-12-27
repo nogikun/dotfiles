@@ -1,0 +1,2 @@
+# WSL や macOS でも使うため、Windows で clone しても LF のままにする
+* text=auto eol=lf
