@@ -60,7 +60,10 @@ if (args.includes('--save')) {
   console.log('   git diff で、公開してよい内容か、古い値に戻った項目がないかを確認してからコミットしてください。');
 } else {
   const settings = merge(fs.existsSync(settingsFile) ? read(settingsFile) : {}, read(sharedFile));
-  settings.statusLine = { type: 'command', command: `node "${script}"` };
+  // ほかのツールが設定した statusLine は、連携が切れないように残す
+  const current = settings.statusLine?.command;
+  const keepStatusLine = Boolean(current) && !/[\\/]tools[\\/]claude[\\/]statusline\.js"?$/.test(current);
+  if (!keepStatusLine) settings.statusLine = { type: 'command', command: `node "${script}"` };
   // mods/ の各 mod を読み込ませる。ほかで追加されたフォルダーは残し、
   // 以前この処理が登録したもの (移動前の場所や、消した mod) は入れ直す
   const modsDir = path.join(__dirname, 'mods');
@@ -77,6 +80,7 @@ if (args.includes('--save')) {
   if (fs.existsSync(settingsFile)) fs.copyFileSync(settingsFile, `${settingsFile}.bak`);
   write(settingsFile, settings);
   console.log(`🔗 Claude Code settings -> ${settingsFile}`);
-  console.log(`🔗 Claude Code statusLine -> ${script}`);
+  if (keepStatusLine) console.warn(`⚠️ 既存の statusLine を残しました: ${current}\n   置き換えるには、${settingsFile} の statusLine を消して再実行してください。`);
+  else console.log(`🔗 Claude Code statusLine -> ${script}`);
   console.log(`🔗 Claude Code mods -> ${modsDir}`);
 }

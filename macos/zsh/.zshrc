@@ -333,11 +333,14 @@ export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
 # Added by Antigravity IDE
 export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
 
-# --- nvm を最後に有効化して /usr/local/bin の古い node より優先させる ---
-# （.zprofile が nvm 読み込み後に /usr/local/bin を PATH 先頭へ再追加するため、ここで上書き）
+# Hermes Agent — ensure ~/.local/bin is on PATH
+export PATH="$HOME/.local/bin:$PATH"
+
+# --- nvm を最後に有効化して他の node より優先させる ---
+# 必ず PATH を書き換える他の設定より後に置くこと。
+# 特に ~/.local/bin（Hermes Agent 同梱の node）と .zprofile の /usr/local/bin より
+# 後でないと、nvm で選んだバージョンが上書きされてしまう。
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 nvm use default >/dev/null 2>&1
-
-# Hermes Agent — ensure ~/.local/bin is on PATH
-export PATH="$HOME/.local/bin:$PATH"
+export PATH=$PATH:$HOME/.maestro/bin

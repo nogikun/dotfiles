@@ -48,22 +48,26 @@ if [[ -f ~/.zshrc && ! -L ~/.zshrc ]]; then
   echo "🗃️ 既存の .zshrc を退避しました: $backup"
 fi
 
-# example* は Oh My Zsh 本体にも同じファイルがあり、競合する
-stow --ignore='example\..*' -t ~ zsh
+# example* は Oh My Zsh 本体にも同じファイルがあり、競合する。.DS_Store は Finder が両方に作る
+stow --ignore='example\..*' --ignore='\.DS_Store' -t ~ zsh
 echo "🔗 zsh"
 # ------------------------------- #
 
 # WezTerm ----------------------- #
 # ないまま stow すると、~/.config 全体がリポジトリへのリンクになる
 mkdir -p ~/.config/wezterm
-stow -t ~ wezterm
+stow --ignore='\.DS_Store' -t ~ wezterm
 echo "🔗 WezTerm"
 # ------------------------------- #
 
 # coding-agents ----------------- #
 mkdir -p ~/.copilot
-stow -d coding-agents -t ~/.copilot .copilot
-echo "🔗 Copilot"
+# 既存の設定があると競合する。残したまま、続きの設定に進む
+if stow --ignore='\.DS_Store' -d coding-agents -t ~/.copilot .copilot; then
+  echo "🔗 Copilot"
+else
+  echo "⚠️ ~/.copilot に既存の設定があるため、Copilot の設定をスキップしました。"
+fi
 # ------------------------------- #
 
 # Claude Code ------------------- #

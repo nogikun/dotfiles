@@ -138,7 +138,7 @@ oh-my-posh へ移植した `windows/ohmyposh/heapbytes-mac.omp.json` を使用�
 
 各 OS の setup スクリプトが `node tools/claude/setup.js` を実行し、
 `tools/claude/settings.json` (モデル・プラグインなど) を `~/.claude/settings.json` に反映し、
-`statusLine` を `tools/claude/statusline.js` に向けます。node が必要です。
+`statusLine` を `tools/claude/statusline.js` に向けます (ほかのツールが設定した `statusLine` は残します)。node が必要です。
 
 同じ項目はリポジトリ側が優先され、リポジトリにない設定 (hooks や permissions など) はそのまま残ります。
 公開リポジトリのため、`.credentials.json` や API キーなどの秘密情報は `tools/claude/` に入れないでください。
