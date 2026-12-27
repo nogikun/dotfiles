@@ -133,6 +133,13 @@ def keys_test():
             ok = r.returncode == 0 and not f.read()
         failed += not ok
         print("ok  " if ok else "FAIL", "対話できない環境では、何も入れない")
+        fake("brew", "#!/bin/sh\nexit 3\n")
+        t = Terminal(cmd, env)
+        t.wait_for(tools[-1], 60)
+        t.send(ENTER)
+        ok = t.finish(30) == 1 and "もう一度実行すると" in t.text()
+        failed += not ok
+        print("ok  " if ok else "FAIL", "brew が失敗したら、やり直し方を出して止まる")
     shutil.rmtree(d, ignore_errors=True)
     return failed
 
