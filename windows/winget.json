@@ -8,6 +8,7 @@
         { "PackageIdentifier": "charmbracelet.glow" },
         { "PackageIdentifier": "Git.Git" },
         { "PackageIdentifier": "GitHub.cli" },
+        { "PackageIdentifier": "Gitleaks.Gitleaks" },
         { "PackageIdentifier": "JanDeDobbeleer.OhMyPosh" },
         { "PackageIdentifier": "Task.Task" }
       ],
