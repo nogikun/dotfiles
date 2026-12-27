@@ -48,8 +48,9 @@ draw() {
 }
 
 echo "📦 入れるツールを選んでください (↑↓: 移動 / スペース: 選択・解除 / Enter: 確定)"
-trap 'printf "\033[?25h"' EXIT # 途中で終わってもカーソルを戻す
-printf '\033[?25l'
+# 幅の狭い端末で行が折り返すと描き直しがずれるので、折り返しも止める。途中で終わっても元に戻す
+trap 'printf "\033[?25h\033[?7h"' EXIT
+printf '\033[?25l\033[?7l'
 draw
 while true; do
   # 入力が途切れたときは、確定とみなさず止める
@@ -58,7 +59,8 @@ while true; do
     '') break ;;
     ' ') checked[cursor]=$((1 - checked[cursor])) ;;
     $'\033')
-      IFS= read -rsn2 -t 1 key || key=''
+      # 矢印キーは ESC の後に2文字続く。ESC だけを押した直後の Enter は、確定として扱う
+      if IFS= read -rsn2 -t 1 key; then [[ -n "$key" ]] || break; else key=''; fi
       case "$key" in
         '[A' | OA) cursor=$(((cursor + count - 1) % count)) ;;
         '[B' | OB) cursor=$(((cursor + 1) % count)) ;;
@@ -68,7 +70,7 @@ while true; do
   printf '\033[%dA' "$count"
   draw
 done
-printf '\033[?25h'
+printf '\033[?25h\033[?7h'
 
 selected=()
 for ((i = 0; i < count; i++)); do

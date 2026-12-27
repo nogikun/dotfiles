@@ -126,7 +126,26 @@ def keys_test():
         ok = code == 0 and got == want
         failed += not ok
         print("ok  " if ok else "FAIL", name, got, "" if ok else f"exit={code}\n{t.text()[-1500:]}")
-    if not WINDOWS:
+    if WINDOWS:
+        open(log, "w").close()
+        t = Terminal(cmd, env)
+        t.wait_for(tools[-1], 60)
+        t.send("\x03")
+        code = t.finish(30)
+        with open(log) as f:
+            ok = code != 0 and not f.read()
+        failed += not ok
+        print("ok  " if ok else "FAIL", "Ctrl+C で、何も入れずに止まる", "" if ok else f"exit={code}\n{t.text()[-1500:]}")
+    else:
+        open(log, "w").close()
+        t = Terminal(cmd, env)
+        t.wait_for(tools[-1], 60)
+        t.send("\x1b" + ENTER)
+        code = t.finish(30)
+        with open(log) as f:
+            ok = code == 0 and f.read().split() == tools
+        failed += not ok
+        print("ok  " if ok else "FAIL", "Esc の直後の Enter でも確定する")
         open(log, "w").close()
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True)
         with open(log) as f:

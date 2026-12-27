@@ -29,15 +29,25 @@ function Show-List {
 }
 
 Write-Host '📦 入れるツールを選んでください (↑↓: 移動 / スペース: 選択・解除 / Enter: 確定)'
-Show-List
-while (($key = [Console]::ReadKey($true).Key) -ne 'Enter') {
-  switch ($key) {
-    'UpArrow' { $cursor = ($cursor + $missing.Count - 1) % $missing.Count }
-    'DownArrow' { $cursor = ($cursor + 1) % $missing.Count }
-    'Spacebar' { $checked[$cursor] = -not $checked[$cursor] }
-  }
-  Write-Host -NoNewline "`e[$($missing.Count)A"
+# ReadKey の待機中は Ctrl+C が次のキーまで効かないので、キーとして受け取って止める
+$treatControlC = [Console]::TreatControlCAsInput
+[Console]::TreatControlCAsInput = $true
+Write-Host -NoNewline "`e[?7l" # 幅の狭い端末で行が折り返すと、描き直しがずれる
+try {
   Show-List
+  while (($key = [Console]::ReadKey($true)).Key -ne 'Enter') {
+    if ($key.Key -eq 'C' -and $key.Modifiers -eq 'Control') { throw '中断しました。何も入れていません。' }
+    switch ($key.Key) {
+      'UpArrow' { $cursor = ($cursor + $missing.Count - 1) % $missing.Count }
+      'DownArrow' { $cursor = ($cursor + 1) % $missing.Count }
+      'Spacebar' { $checked[$cursor] = -not $checked[$cursor] }
+    }
+    Write-Host -NoNewline "`e[$($missing.Count)A"
+    Show-List
+  }
+} finally {
+  Write-Host -NoNewline "`e[?7h"
+  [Console]::TreatControlCAsInput = $treatControlC
 }
 
 $selected = @(for ($i = 0; $i -lt $missing.Count; $i++) { if ($checked[$i]) { $missing[$i] } })
