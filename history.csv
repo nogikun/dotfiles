@@ -3,3 +3,4 @@ recorded_at,label,commit,commit_date,secrets,personal,new_commits,new_commit_fin
 2026-12-27T07:45Z,ee2d0e6,ee2d0e6,2026-12-27,0,0,10,0,8.3,10,10,10,10,10,0,0,gitleaks-8.30.1/rules-faff07b/scorecard-v5.7.0
 2026-12-27T13:49Z,28744ff,28744ff,2026-12-27,0,0,27,1,8.8,10,10,10,10,10,9,0,gitleaks-8.30.1/rules-faff07b/scorecard-v5.7.0
 2026-12-27T14:00Z,6e582f6,6e582f6,2026-12-27,0,0,33,1,8.8,10,10,10,10,10,9,0,gitleaks-8.30.1/rules-faff07b/scorecard-v5.7.0
+2026-12-27T14:02Z,46d5355,46d5355,2026-12-27,0,0,82,1,8.8,10,10,10,10,10,9,0,gitleaks-8.30.1/rules-faff07b/scorecard-v5.7.0
