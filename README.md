@@ -197,6 +197,9 @@ node tools/claude/setup.js
 main | Opus 5.6 high | ctx ████░░░░░░ 42% | 5h 90% →18:30 | 7d 5% →1/2
 ```
 
+1行目は、その PC のプロンプトのテーマ (macOS / Linux は Oh My Zsh、Windows は oh-my-posh) をそのまま表示します。
+テーマを変えると、ステータスラインも変わります。どちらもない環境では、フォルダーとブランチだけを出します。
+
 statusline.js をリポジトリから直接参照しているため、dotfiles の置き場所を移動したときは再実行してください。
 
 #### 今の作業とサブエージェントの表示 (`tools/claude/mods/agent-tree`)

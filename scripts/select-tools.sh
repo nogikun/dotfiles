@@ -79,4 +79,5 @@ if [[ ${#selected[@]} -eq 0 ]]; then
   exit 0
 fi
 echo "▶ brew install ${selected[*]}"
-brew install "${selected[@]}"
+# 一覧で確定済みなので、Homebrew 自身の確認 (7.0 以降の既定) は出さない
+HOMEBREW_NO_ASK=1 brew install "${selected[@]}"
