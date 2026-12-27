@@ -17,23 +17,31 @@ $missing = @($ids | Where-Object {
   })
 if ($missing.Count -eq 0) { return }
 
-for ($i = 0; $i -lt $missing.Count; $i++) { Write-Host ('  {0}) {1}' -f ($i + 1), $missing[$i]) }
+$checked = @($missing | ForEach-Object { $true })
+$cursor = 0
 
-while ($true) {
-  $answer = "$(Read-Host '入れるものの番号 (例: 1 3 / a = すべて / Enter = 入れない)')".Trim()
-  if (-not $answer) { Write-Host '   何も入れずに進みます。'; return }
-  if ($answer -eq 'a') { $selected = $missing; break }
-
-  $numbers = $answer -split '[\s,]+' | Where-Object { $_ }
-  $invalid = @($numbers | Where-Object { $_ -notmatch '^[1-9][0-9]?$' -or [int]$_ -gt $missing.Count })
-  if ($invalid.Count -eq 0) { $selected = @($numbers | ForEach-Object { $missing[[int]$_ - 1] }); break }
-  Write-Host "   一覧にない番号です: $($invalid -join ' ')"
+function Show-List {
+  for ($i = 0; $i -lt $missing.Count; $i++) {
+    $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
+    $mark = if ($checked[$i]) { 'x' } else { ' ' }
+    Write-Host "`r`e[K$pointer [$mark] $($missing[$i])"
+  }
 }
 
-if ((Read-Host "入れます: $($selected -join ', ')  よろしいですか? [y/N]") -notmatch '^[Yy]') {
-  Write-Host '   何も入れずに進みます。'
-  return
+Write-Host '📦 入れるツールを選んでください (↑↓: 移動 / スペース: 選択・解除 / Enter: 確定)'
+Show-List
+while (($key = [Console]::ReadKey($true).Key) -ne 'Enter') {
+  switch ($key) {
+    'UpArrow' { $cursor = ($cursor + $missing.Count - 1) % $missing.Count }
+    'DownArrow' { $cursor = ($cursor + 1) % $missing.Count }
+    'Spacebar' { $checked[$cursor] = -not $checked[$cursor] }
+  }
+  Write-Host -NoNewline "`e[$($missing.Count)A"
+  Show-List
 }
+
+$selected = @(for ($i = 0; $i -lt $missing.Count; $i++) { if ($checked[$i]) { $missing[$i] } })
+if ($selected.Count -eq 0) { Write-Host '   何も入れずに進みます。'; return }
 foreach ($id in $selected) {
   winget install --id $id --exact --source winget
   if ($LASTEXITCODE -ne 0) { Write-Host "⚠️ $id を入れられませんでした。" -ForegroundColor Yellow }

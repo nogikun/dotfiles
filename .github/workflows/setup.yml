@@ -2,8 +2,10 @@ name: setup
 
 # まっさらな環境で README の手順どおりに動くかを確かめる
 on:
+  push:
+    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'windows/**', 'scripts/**', 'tools/claude/**']
   pull_request:
-    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'scripts/**', 'tools/claude/**']
+    paths: [.github/workflows/setup.yml, .gitmodules, 'linux/**', 'macos/**', 'windows/**', 'scripts/**', 'tools/claude/**']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +20,7 @@ jobs:
           - { os: ubuntu-24.04, dir: linux }
           - { os: macos-latest, dir: macos }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,3 +53,44 @@ jobs:
           grep -q 'theme=heapbytes' out.txt
           # docker がないときの1行は Oh My Zsh の docker プラグインが出す
           if grep -hiE 'not found|no such file|parse error' out.txt err.txt | grep -v 'command not found: docker'; then exit 1; fi
+      - name: ツール選択のキー操作
+        run: python3 scripts/select_tools_test.py
+      - name: 選んだツールを実際に入れる
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          python3 scripts/select_tools_test.py real
+          for tool in stow fzf fd bat eza direnv node gitleaks; do command -v "$tool"; done
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025] # Windows 11 は ARM 版だけが用意されている
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: 'python -m pip install --only-binary=:all: pywinpty==3.1.2'
+      - name: ツール選択のキー操作
+        run: python scripts/select_tools_test.py
+      - name: セットアップを実行し、選んだツールを実際に入れる
+        run: python scripts/select_tools_test.py real
+      - name: もう一度実行できる
+        run: '"" | pwsh -NoProfile -File windows/setup.ps1'
+      - name: プロファイルとツールを確かめる
+        run: |
+          # winget が PATH に足した場所を、このプロセスにも反映する
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
+          foreach ($tool in 'oh-my-posh', 'rg', 'glow', 'gitleaks', 'task', 'gh', 'git') { (Get-Command $tool -ErrorAction Stop).Source }
+          $out = pwsh -NoLogo -Command 'prompt; if ($Error.Count) { $Error; exit 1 }' 2>&1 | Out-String
+          $out
+          if ($LASTEXITCODE -ne 0 -or $out -notmatch '╭─') { throw 'プロファイルの読み込みに失敗しました' }
+      - name: Claude Code の設定も続けて2回適用できる
+        run: |
+          node tools/claude/setup.js && node tools/claude/setup.js
+          if ($LASTEXITCODE -ne 0) { exit 1 }
