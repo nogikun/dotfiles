@@ -21,6 +21,10 @@
 - **Coding Agents**: AIコーディングエージェント用の設定
 - **Claude Code**: 共通設定 (モデル・プラグイン) と statusLine (macOS / Linux / Windows 共通、`tools/claude/`)
 
+## 🔒 Security checks
+
+秘密情報と個人情報の混入を、コミット前とGitHub Actionsで検査しています。準備、実行方法、結果の見方は [security/README.md](security/README.md) を参照してください。
+
 ## 🚀 Getting started
 
 ### 1. Install tools
