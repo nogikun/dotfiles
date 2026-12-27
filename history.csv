@@ -1,3 +1,4 @@
 recorded_at,label,commit,commit_date,secrets,personal,new_commits,new_commit_findings,score,Binary-Artifacts,Dangerous-Workflow,Token-Permissions,Vulnerabilities,Pinned-Dependencies,License,Security-Policy,tools
 2026-12-23T03:38Z,7c2f12e,7c2f12e,2026-12-23,0,7,0,,6.7,10,,,10,,0,0,gitleaks-8.30.1/rules-111d940
 2026-12-27T07:45Z,ee2d0e6,ee2d0e6,2026-12-27,0,0,10,0,8.3,10,10,10,10,10,0,0,gitleaks-8.30.1/rules-faff07b/scorecard-v5.7.0
+2026-12-27T13:49Z,28744ff,28744ff,2026-12-27,0,0,27,1,8.8,10,10,10,10,10,9,0,gitleaks-8.30.1/rules-faff07b/scorecard-v5.7.0
