@@ -18,7 +18,7 @@ get_ip_for_linux() {
         if [ "$prefix" = "nameserver" ]; then
             ips=$(grep '^nameserver' /etc/resolv.conf | awk '{print $2}')
             if [ -n "$ips" ]; then
-                for ip in $ips; do
+                for ip in ${(f)ips}; do
                     ip_addrs+=("$ip")
                 done
             fi
@@ -27,7 +27,7 @@ get_ip_for_linux() {
 
         for iface in $(ip -o link show | awk -F': ' '{print $2}' | grep -E "^${prefix}"); do
             ips=$(ip -4 addr show "$iface" 2>/dev/null | grep -oP 'inet \K[\d.]+')
-            for ip in $ips; do
+            for ip in ${(f)ips}; do
                 ip_addrs+=("$ip")
             done
         done
