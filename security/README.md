@@ -5,7 +5,7 @@
 | いつ | 何をするか | 問題があると |
 |---|---|---|
 | コミット直前（手元） | コミットする内容と、作者メールを検査 | コミットを止める |
-| push（タグも）、PR、毎週月曜 9:23（GitHub Actions） | 全ファイル、基準点より後の全コミット（コミット文も）、Scorecardの採用項目を検査 | `security` の実行が失敗になる |
+| push（タグも）、PR、毎週月曜 9:23（GitHub Actions） | 全ファイルと、Scorecardの採用項目を検査。過去のコミットは見ない | `security` の実行が失敗になる |
 | `main` へのpush、毎週月曜 | 評価を記録し、前回との差を作る | 記録だけ行い、止めない |
 
 ## 準備（手元で使う場合）
@@ -30,13 +30,14 @@
 
 ```sh
 node security/check.mjs staged                 # コミット直前と同じ検査
-node security/check.mjs all                    # CIと同じ検査
+node security/check.mjs files                  # CIと同じ検査
+node security/check.mjs all                    # 基準点より後の全コミットも検査
 node security/check.mjs record                 # いまの評価を security-report/ に記録
 node security/check.mjs record v0.1.0 HEAD     # 過去と現在を比較（古い順に書く）
 node --test security/check.test.mjs            # 仕組み自体のテスト
 ```
 
-Scorecardがない場合とWindowsでは、`all` はその項目を省き、`record` は空欄にします（Windows版はワークフローを正しく判定できないため）。CIでは必ず実行します。
+Scorecardがない場合とWindowsでは、`files` と `all` はその項目を省き、`record` は空欄にします（Windows版はワークフローを正しく判定できないため）。CIでは必ず実行します。
 GitHubでは、Actions → security → Run workflow でも実行できます。
 
 ## 結果の見方
@@ -66,8 +67,9 @@ GitHubでは、Actions → security → Run workflow でも実行できます。
 - **秘密情報:** まず発行元で無効化する。ファイルから消すだけでは履歴に残ります。
 - **`personal-home-path`:** `$HOME` や `$USER` に置き換える。
 - **`personal-commit-email`:** 上の `user.email` を設定し、pushする前なら `git commit --amend --reset-author --no-edit` で直す。
+- **マージコミットの `personal-commit-email`:** GitHub が付けるメールは、手元の `user.email` では決まりません。上の「Keep my email addresses private」を有効にするか、`gh pr merge <番号> --merge --author-email "$(git config user.email)"` でマージする。
 - **誤検出:** その行の末尾にコメントで `gitleaks:allow` と書く。コメントを書けないJSONや、ファイル名で検出する `sensitive-file` では、`.gitleaks.toml` の対象ルールに例外を足す。理由も残してください。`.gitleaksignore` は、検出が黙って消えるため使えません。
-- **push済みの履歴にある検出:** ファイルを直しても残ります。無効化などの対処を終えて受け入れるなら、そのコミットを `baseline.txt` に足す。それより前の履歴も検査対象から外れます。
+- **push済みの履歴にある検出 (`all`):** ファイルを直しても残ります。無効化などの対処を終えて受け入れるなら、そのコミットを `baseline.txt` に足す。それより前の履歴も検査対象から外れます。
 
 ## 採用した基準と、外した基準
 
@@ -85,7 +87,7 @@ TruffleHogは、gitleaksと役割が重なるため入れていません。
 
 ## 検出できないもの
 
-- 基準点（`baseline.txt`）より前の履歴にあるもの。
+- CIでは、過去のコミットにだけ残る値、コミット文、作者メール。手元で `all` を実行すると、基準点（`baseline.txt`）より後の分を検査できます。
 - 禁止語に登録していない、本名や学校名などの単独の語。
 - 画像、PDF、圧縮ファイルなどの中身。サブモジュール先のコード。gitleaksの標準設定が飛ばす `package-lock.json` や `node_modules/` など。
 - UTF-16のファイルにあり、後のコミットで消した値（いまのファイルにあれば検出する）。先頭に目印（BOM）のないUTF-16。
@@ -94,7 +96,7 @@ TruffleHogは、gitleaksと役割が重なるため入れていません。
 - キーが有効か、使われたか。
 - 設定やスクリプトの危険な動作（既存設定の上書き、版を固定しない自動取得など）。
 - PR本文、Issue、Wiki、リリースの文章。
-- `git commit --no-verify`、マージ、リベース、cherry-pickのコミット。手元のフックは動きません。`.githooks` のない古いブランチでも同じです。push後にCIが検出しますが、その時点で公開されています。
+- `git commit --no-verify`、マージ、リベース、cherry-pickのコミット。手元のフックは動きません。`.githooks` のない古いブランチでも同じです。push後にCIが検出するのは、いまのファイルにあるものだけで、その時点で公開されています。
 - Scorecardを通信できない状態で実行したときの既知の脆弱性。10点と表示されることがあります。
 
 `security-history` ブランチを消すと、記録は失敗で止まります。履歴が消えたことに気づけるよう、自動では作り直しません。

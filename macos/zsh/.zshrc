@@ -78,7 +78,8 @@ ZSH_THEME="heapbytes-mac"
 plugins=(virtualenv git docker brew gh pyenv pip python celery macos zsh-completions zsh-autosuggestions zsh-syntax-highlighting)
 
 # プラグインとして読み込むだけでは、補完の初期化 (compinit) に間に合わない
-fpath+=("$ZSH/custom/plugins/zsh-completions/src")
+# Homebrew の補完も、~/.zprofile に brew shellenv がなくても使えるようにする
+fpath+=("$ZSH/custom/plugins/zsh-completions/src" /opt/homebrew/share/zsh/site-functions)
 source $ZSH/oh-my-zsh.sh
 
 # User configuration

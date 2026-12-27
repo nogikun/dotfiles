@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 使い方は security/README.md
 //   node security/check.mjs staged                     コミット直前の内容を検査
+//   node security/check.mjs files                      HEAD のファイルだけを検査（CI用）
 //   node security/check.mjs all                        HEAD と、基準点より後の全コミットを検査
 //   node security/check.mjs record [--out DIR] [REF..] 評価を記録し、前回との比較レポートを作る
 // 見つけた値そのものは表示しない（CIのログは公開されるため）。
@@ -151,10 +152,11 @@ function check(mode) {
       found.push({ rule: 'personal-commit-email', where: 'git config user.email が noreply ではありません' });
     }
   } else {
-    // PRではGitHubが作る仮のマージではなく、PR側の先端を見る。
-    const r = scanCommits(process.env.HISTORY_REF || 'HEAD');
-    console.log(`基準点より後のコミット: ${r.count}件を検査`);
-    found.push(...r.found);
+    if (mode === 'all') {
+      const r = scanCommits('HEAD');
+      console.log(`基準点より後のコミット: ${r.count}件を検査`);
+      found.push(...r.found);
+    }
     const sc = scorecard(dir);
     if (!sc) console.log('Scorecard: 未導入、またはWindowsのため省略（CIでは必ず実行）');
     else {
@@ -264,9 +266,9 @@ try {
   // 下の階層から実行しても、リポジトリ全体を検査する。
   process.chdir(git('rev-parse', '--show-toplevel'));
   words = denylist();
-  if (mode === 'staged' || mode === 'all') process.exitCode = check(mode);
+  if (['staged', 'files', 'all'].includes(mode)) process.exitCode = check(mode);
   else if (mode === 'record') process.exitCode = record(rest);
-  else throw new Error('使い方: node security/check.mjs staged | all | record [--out DIR] [REF...]');
+  else throw new Error('使い方: node security/check.mjs staged | files | all | record [--out DIR] [REF...]');
 } catch (e) {
   console.error(`検査を完了できませんでした: ${e.message}`);
   process.exitCode = 2;

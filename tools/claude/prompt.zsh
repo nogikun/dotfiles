@@ -2,7 +2,7 @@
 # .zshrc 全体を読むと遅いので、テーマの表示に要るものだけを読み込む。
 ZSH="${ZSH:-$HOME/.oh-my-zsh}"
 custom="${ZSH_CUSTOM:-$ZSH/custom}"
-name="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?ZSH_THEME="?([^"#[:space:]]+).*/\2/p' ~/.zshrc 2> /dev/null | tail -1)"
+name="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?ZSH_THEME=["'\'']?([^"'\''#[:space:]]+).*/\2/p' ~/.zshrc 2> /dev/null | tail -1)"
 [[ -n "$name" ]] || exit 1
 
 setopt prompt_subst
