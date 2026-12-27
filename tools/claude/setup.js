@@ -56,7 +56,9 @@ if (args.includes('--save')) {
   const markets = Object.entries(local.extraKnownMarketplaces || {});
   local.extraKnownMarketplaces = Object.fromEntries(markets.filter(([, market]) => isPublicSource(market)));
   for (const [name, market] of markets) {
-    if (!isPublicSource(market)) console.warn(`⚠️ マーケットプレイス ${name} は公開できない可能性があるため、保存しません。`);
+    if (isPublicSource(market)) continue;
+    for (const id of Object.keys(local.enabledPlugins || {})) if (id.endsWith(`@${name}`)) delete local.enabledPlugins[id];
+    console.warn(`⚠️ マーケットプレイス ${name} とそのプラグインは公開できない可能性があるため、保存しません。`);
   }
   write(sharedFile, merge(read(sharedFile), local));
   console.log(`💾 ${settingsFile} -> ${sharedFile}`);
